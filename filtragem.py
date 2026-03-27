@@ -2,18 +2,19 @@ import csv
 import os
 import pandas as pd
 import numpy as np
+from mlxtend.preprocessing import TransactionEncoder
 
 
 # Total de registros sem filtro: 3.933.955
 # Total de registros filtrados: 2.086.303
 
-nome_base = 'MICRODADOS_PF_TESTE_DISCRETIZADO_ColunasRemovidas'
+nome_base = 'M_FP_TESTE_DISC_CR'
 
 df = pd.read_csv(
     nome_base+'.csv',
     encoding='latin1',
     sep=';',
-    chunksize=400000
+    chunksize=500000
 )
 
 # for chunk in df:
@@ -27,7 +28,7 @@ df = pd.read_csv(
 def removeColunas(df, colunas):
     primeiro_chunk = True
 
-    df_name = nome_base+'_ColunasRemovidas'
+    df_name = nome_base+'_CR.csv'
 
     if os.path.exists(df_name):
         os.remove(df_name)
@@ -64,14 +65,17 @@ colunas = [
     # Coluna status redação filtrada e retirada
     'TP_STATUS_REDACAO',
     # Treineiro filtrado e retirado
-    'IN_TREINEIRO'
+    'IN_TREINEIRO',
+    # Ano de aplicação 
+    'NU_ANO'
 ]
 
 
 col = ['NU_INSCRICAO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 'SG_UF_PROVA', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT',
-       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 'NU_NOTA_REDACAO', 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT',
-       'NU_ANO']
+       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 'NU_NOTA_REDACAO']
+    #    'NU_ANO', 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
 
+# 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT',
 
 # removeColunas(df, col)
 
@@ -99,6 +103,28 @@ def contaColunasNulas(df):
 
 # contaColunasNulas(df)
 
+def contaColunasEspec(df):
+    soma_nulos = None
+
+    for i, chunk in enumerate(df, start=1):
+        print(f"Quantidade de registros do chunk {i}: {len(chunk)}")
+
+        nulos_chunk = chunk.isnull().sum()
+
+        if soma_nulos is None:
+            soma_nulos = nulos_chunk
+        else:
+            soma_nulos += nulos_chunk
+
+    soma_nulos.to_csv(
+        nome_base+'_Atb_Null.csv',
+        sep=';'
+    )
+
+    print("Concluído")
+
+# contaColunasEspec(df)
+
 
 def extraiLinhasIniciais(nomeDaBase, qtLinhas=50):
 
@@ -110,8 +136,7 @@ def extraiLinhasIniciais(nomeDaBase, qtLinhas=50):
     df.to_csv(nomeDaBase+'_linhas_iniciais.csv', index=False)
 
 
-# extraiLinhasIniciais(
-#     'MICRODADOS_PF_TESTE_DISCRETIZADO_ColunasRemovidas')
+# extraiLinhasIniciais('MICRODADOS_ENEM_2023_Filtrado_CR_DISC_CR_COneHot')
 
 
 def quantidadeRegistros(df):
@@ -441,11 +466,11 @@ def resultadoDeACertosPorArea(df):
 # 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT',
 
 
-def filtraColunas2(df):
+def categorizaNota(df):
     primeiro_chunk = True
     total_filtrado = 0
 
-    df_name = nome_base + '_DISCRETIZADO.csv'
+    df_name = nome_base + '_DISC.csv'
 
     if os.path.exists(df_name):
         os.remove(df_name)
@@ -466,18 +491,18 @@ def filtraColunas2(df):
                     include_lowest=True
                 )
 
-        colunas_resultado = [
-            'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
-        ]
+        # colunas_resultado = [
+        #     'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
+        # ]
 
-        for col in colunas_resultado:
-            if col in chunk.columns:
-                chunk[col + '_CAT'] = pd.cut(
-                    chunk[col].clip(0, 45),
-                    bins=[0, 9, 18, 27, 36, 45],
-                    labels=['E', 'D', 'C', 'B', 'A'],
-                    include_lowest=True
-                )
+        # for col in colunas_resultado:
+        #     if col in chunk.columns:
+        #         chunk[col + '_CAT'] = pd.cut(
+        #             chunk[col].clip(0, 45),
+        #             bins=[0, 9, 18, 27, 36, 45],
+        #             labels=['E', 'D', 'C', 'B', 'A'],
+        #             include_lowest=True
+        #         )
 
         total_filtrado += len(chunk)
 
@@ -495,4 +520,94 @@ def filtraColunas2(df):
     print("Total filtrado:", total_filtrado)
 
 
-# filtraColunas2(df)
+# categorizaNota(df)
+
+
+def categorizaErrado(df):
+    primeiro_chunk = True
+    total_filtrado = 0
+
+    df_name = nome_base + '_CATE.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i}...")
+        
+        colunas_cat = chunk.columns.tolist()
+
+        print("Total de colunas categóricas:", len(colunas_cat))
+
+        for col in colunas_cat:
+            chunk[col] = col + "=" + chunk[col].astype(str)
+
+        print("Transformação em itens concluída")
+
+        total_filtrado += len(chunk)
+
+        chunk.to_csv(
+            df_name,
+            mode='a',
+            header=primeiro_chunk,
+            sep=';',
+            index=False,
+            encoding='latin1'
+        )
+
+        primeiro_chunk = False
+
+    print("Total filtrado:", total_filtrado)
+
+
+# categorizaErrado(df)
+
+
+def categorizaOneHot(df):
+    primeiro_chunk = True
+    total_filtrado = 0
+
+    df_name = nome_base + '_COneHot.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i}...")
+        
+        colunas_cat = chunk.columns.tolist()
+
+        print("Total de colunas categóricas:", len(colunas_cat))
+
+        transactions = chunk.astype(str).apply(
+            lambda row: [f"{col}={row[col]}" for col in colunas_cat],
+            axis=1
+        ).tolist()
+
+        print("Transformação em itens concluída")
+
+        te = TransactionEncoder()
+        te_array = te.fit(transactions).transform(transactions)
+
+        chunk = pd.DataFrame(te_array, columns=te.columns_)
+
+        chunk = chunk.astype('bool')
+
+        print("One-hot concluído:", chunk.shape)
+
+        total_filtrado += len(chunk)
+
+        chunk.to_csv(
+            df_name,
+            mode='a',
+            header=primeiro_chunk,
+            sep=';',
+            index=False,
+            encoding='latin1'
+        )
+
+        primeiro_chunk = False
+
+    print("Total filtrado:", total_filtrado)
+
+categorizaOneHot(df)

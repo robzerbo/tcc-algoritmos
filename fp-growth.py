@@ -1,18 +1,16 @@
 import pandas as pd
 from mlxtend.frequent_patterns import fpgrowth, association_rules
+from mlxtend.preprocessing import TransactionEncoder
 
 # =========================
 # CONFIGURAÇÕES
 # =========================
-ARQUIVO = "MICRODADOS_PF_TESTE_DISCRETIZADO_ColunasRemovidas.csv"
+ARQUIVO = "M_FP_TESTE_DISC_CR.csv"
 
 # =========================
-# 1. LEITURA (use amostra primeiro!)
+# 1. LEITURA
 # =========================
-df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1')
-
-# ⚠️ TESTE COM AMOSTRA (remova depois)
-df = df.sample(200000, random_state=42)
+df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1', nrows=1000000)
 
 print("Dados carregados:", df.shape)
 
@@ -26,15 +24,22 @@ print("Total de colunas categóricas:", len(colunas_cat))
 # =========================
 # 3. TRANSFORMAR EM ITENS (col=valor)
 # =========================
-# for col in colunas_cat:
-#     df[col] = col + "=" + df[col].astype(str)
 
-# print("Transformação em itens concluída")
+transactions = df.astype(str).apply(
+    lambda row: [f"{col}={row[col]}" for col in colunas_cat],
+    axis=1
+).tolist()
+
+print("Transformação em itens concluída")
 
 # =========================
 # 4. ONE-HOT ENCODING
 # =========================
-# df_encoded = pd.get_dummies(df[colunas_cat])
+
+te = TransactionEncoder()
+te_array = te.fit(transactions).transform(transactions)
+
+df_encoded = pd.DataFrame(te_array, columns=te.columns_)
 
 # reduzir memória
 df_encoded = df_encoded.astype('bool')
@@ -47,8 +52,8 @@ print("One-hot concluído:", df_encoded.shape)
 print("Rodando FP-Growth...")
 
 frequent_items = fpgrowth(
-    df_encoded,
-    min_support=0.1,   # 🔥 ajuste depois
+    df,
+    min_support=0.3,   
     use_colnames=True
 )
 
@@ -86,7 +91,7 @@ rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv(
     sep=';'
 )
 
-print("Arquivo salvo: regras_associacao.csv")
+print("Arquivo salvo: regras_associacao2.csv")
 
 # =========================
 # 9. MOSTRAR TOP REGRAS
