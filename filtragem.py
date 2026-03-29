@@ -3,19 +3,23 @@ import os
 import pandas as pd
 import numpy as np
 from mlxtend.preprocessing import TransactionEncoder
+import matplotlib.pyplot as plt
+from collections import Counter
 
 
 # Total de registros sem filtro: 3.933.955
 # Total de registros filtrados: 2.086.303
 
-nome_base = 'M_FP_TESTE_DISC_CR'
+nome_base = 'M_FP_TESTE_DISC_CR_COneHot'
 
 df = pd.read_csv(
     nome_base+'.csv',
     encoding='latin1',
     sep=';',
-    chunksize=500000
+    # chunksize=600000
 )
+
+# print("Quantidade de colunas: "+str(df.shape[1]))
 
 # for chunk in df:
 #     print(chunk.columns)
@@ -24,6 +28,81 @@ df = pd.read_csv(
 #     print(chunk['TX_RESPOSTAS_CN'].head())
 #     break
 
+def distribuicao_categoria(df, coluna):
+    total_registros = 0
+    contagem_total = Counter()
+
+    df_name = nome_base+'_'+coluna+'_distribuicao.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+    
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i} com {len(chunk)} linhas")
+
+        # Conta valores da coluna no chunk
+        contagem_chunk = chunk[coluna].value_counts(dropna=False)
+        total_registros += len(chunk)
+
+        # Soma ao total
+        for categoria, qtd in contagem_chunk.items():
+            contagem_total[categoria] += qtd
+    
+    # Cria o dataFrame com a coluna de quantidade
+    df_resultado = pd.DataFrame.from_dict(
+        contagem_total, orient='index', columns=['quantidade']
+    )
+    
+    # Adiciona a coluna de percentual
+    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
+    
+    # ordena
+    df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
+
+    # transforma índice em coluna
+    df_resultado = df_resultado.reset_index()
+    df_resultado.columns = ['categoria', 'quantidade', 'percentual']
+
+    # salva em .csv
+    df_resultado.to_csv(
+        df_name,
+        sep=';',
+        encoding='latin1'
+    )
+
+    # Converte para DataFrame
+    df_resultado = pd.DataFrame.from_dict(contagem_total, orient='index', columns=['quantidade'])
+    
+    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
+
+    df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
+
+    print("\nDistribuição final:")
+    print(df_resultado)
+
+    # Plot quantidade bruta
+    plt.figure()
+    df_resultado['quantidade'].plot(kind='bar')
+    plt.title(f'Distribuição: {coluna}')
+    plt.xlabel('Categorias')
+    plt.ylabel('Quantidade de registros')
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+    # Plot porcentagem
+    plt.figure()
+    df_resultado['percentual'].plot(kind='bar')
+    plt.title(f'Distribuição: {coluna}')
+    plt.xlabel('Categorias')
+    plt.ylabel('Porcentagem de registros')
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+colunaCat = 'Q006'
+
+# distribuicao_categoria(df, colunaCat)
 
 def removeColunas(df, colunas):
     primeiro_chunk = True
@@ -611,3 +690,37 @@ def categorizaOneHot(df):
     print("Total filtrado:", total_filtrado)
 
 # categorizaOneHot(df)
+
+def filtrar_colunas_por_suporte(df, min_support):
+    print("Retirando colunas que não atinjam o suppot mínimo...")
+
+    total_linhas = len(df)
+    print("Quantidade de registros: "+ str(total_linhas))
+
+    print("Quantidade de colunas pré retirada: "+str(df.shape[1]))
+
+    df_name = nome_base+'_RpSup.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    # cálculo vetorizado (mais eficiente)
+    suportes = df.sum() / total_linhas
+
+    # filtra colunas válidas
+    colunas_validas = suportes[suportes >= min_support].index
+
+    df_filtrado = df[colunas_validas]
+
+    # salva CSV
+    df_filtrado.to_csv(
+        df_name,
+        sep=';',
+        index=False,
+        encoding='latin1'
+    )
+
+    print("Quantidade de colunas pós retirada: "+str(df_filtrado.shape[1]))
+    print(f"Arquivo salvo como: {df_name}")
+
+filtrar_colunas_por_suporte(df, 0.3)
