@@ -66,14 +66,14 @@ colunas = [
     'TP_STATUS_REDACAO',
     # Treineiro filtrado e retirado
     'IN_TREINEIRO',
-    # Ano de aplicação 
-    'NU_ANO'
+    # Outras colunas irrelevantes para a mineração
+    'NU_INSCRICAO', 'NU_ANO'
 ]
 
 
-col = ['NU_INSCRICAO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 'SG_UF_PROVA', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT',
+col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT',
        'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 'NU_NOTA_REDACAO']
-    #    'NU_ANO', 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
+#    'NU_ANO', 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
 
 # 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT',
 
@@ -534,7 +534,7 @@ def categorizaErrado(df):
 
     for i, chunk in enumerate(df, start=1):
         print(f"Processando chunk {i}...")
-        
+
         colunas_cat = chunk.columns.tolist()
 
         print("Total de colunas categóricas:", len(colunas_cat))
@@ -574,7 +574,7 @@ def categorizaOneHot(df):
 
     for i, chunk in enumerate(df, start=1):
         print(f"Processando chunk {i}...")
-        
+
         colunas_cat = chunk.columns.tolist()
 
         print("Total de colunas categóricas:", len(colunas_cat))
@@ -610,4 +610,4 @@ def categorizaOneHot(df):
 
     print("Total filtrado:", total_filtrado)
 
-categorizaOneHot(df)
+# categorizaOneHot(df)
