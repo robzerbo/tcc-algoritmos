@@ -31,6 +31,48 @@ import pandas as pd
 # Total de registros + filtro de nao treineiros: 2.161.937
 # Total de registros + filtro de redacao: 2.091.162 ??
 
+nome_base = ''
+
+def categorizaErrado(df):
+    primeiro_chunk = True
+    total_filtrado = 0
+
+    df_name = nome_base + '_CATE.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i}...")
+
+        colunas_cat = chunk.columns.tolist()
+
+        print("Total de colunas categóricas:", len(colunas_cat))
+
+        for col in colunas_cat:
+            chunk[col] = col + "=" + chunk[col].astype(str)
+
+        print("Transformação em itens concluída")
+
+        total_filtrado += len(chunk)
+
+        chunk.to_csv(
+            df_name,
+            mode='a',
+            header=primeiro_chunk,
+            sep=';',
+            index=False,
+            encoding='latin1'
+        )
+
+        primeiro_chunk = False
+
+    print("Total filtrado:", total_filtrado)
+
+
+# categorizaErrado(df)
+
+
 def filtraRegistrosPorPresenca(df):
     primeiro_chunk = True
     total_filtrado = 0

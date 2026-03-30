@@ -5,12 +5,15 @@ from mlxtend.preprocessing import TransactionEncoder
 # =========================
 # CONFIGURAÇÕES
 # =========================
-ARQUIVO = "M_FP_TESTE_DISC_CR.csv"
+ARQUIVO = "M_BP.csv"
+SUPPORT = 0.3
+CONFIDENCE = 0.7
+LIFT = 1.5
 
 # =========================
 # 1. LEITURA
 # =========================
-df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1', nrows=1000000)
+df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1')
 
 print("Dados carregados:", df.shape)
 
@@ -33,13 +36,13 @@ transactions = df.astype(str).apply(
 print("Transformação em itens concluída")
 
 # =========================
-# 4. ONE-HOT ENCODING
+# 4.1 ONE-HOT ENCODING
 # =========================
 
 te = TransactionEncoder()
-te_array = te.fit(transactions).transform(transactions)
+te_array = te.fit(transactions).transform(transactions, sparse=True)
 
-df_encoded = pd.DataFrame(te_array, columns=te.columns_)
+df_encoded = pd.DataFrame.sparse.from_spmatrix(te_array, columns=te.columns_)
 
 # reduzir memória
 df_encoded = df_encoded.astype('bool')
@@ -47,13 +50,35 @@ df_encoded = df_encoded.astype('bool')
 print("One-hot concluído:", df_encoded.shape)
 
 # =========================
+# 4.2 RETIRADA DE COLUNAS ABAIXO DO SUPORTE MÍNIMO
+# =========================
+
+print("Retirando colunas que não atinjam o support mínimo...")
+
+total_linhas = len(df_encoded)
+print("Quantidade de registros: "+ str(total_linhas))
+
+print("Quantidade de colunas pré retirada: "+str(df_encoded.shape[1]))
+
+# cálculo vetorizado (mais eficiente)
+suportes = df_encoded.sum() / total_linhas
+
+# filtra colunas válidas
+colunas_validas = suportes[suportes >= SUPPORT].index
+
+df_filtrado = df_encoded[colunas_validas]
+
+
+print("Quantidade de colunas pós retirada: "+str(df_filtrado.shape[1]))
+
+# =========================
 # 5. FP-GROWTH
 # =========================
 print("Rodando FP-Growth...")
 
 frequent_items = fpgrowth(
-    df,
-    min_support=0.3,   
+    df_filtrado,
+    min_support=SUPPORT,   
     use_colnames=True
 )
 
@@ -65,7 +90,7 @@ print("Itemsets encontrados:", len(frequent_items))
 rules = association_rules(
     frequent_items,
     metric="confidence",
-    min_threshold=0.7
+    min_threshold=CONFIDENCE
 )
 
 print("Regras geradas:", len(rules))
@@ -74,13 +99,25 @@ print("Regras geradas:", len(rules))
 # 7. FILTRAR MELHORES REGRAS
 # =========================
 rules = rules[
-    (rules['lift'] > 1.5) &
-    (rules['confidence'] > 0.7)
+    (rules['lift'] > LIFT) &
+    (rules['confidence'] > CONFIDENCE)
 ]
 
 rules = rules.sort_values(by='lift', ascending=False)
 
 print("Regras filtradas:", len(rules))
+
+rules_notas = rules[
+    rules['consequents'].apply(
+        lambda x: any('NU_NOTA' in item for item in x)
+    )
+]
+
+rules['antecedents'] = rules['antecedents'].apply(lambda x: ', '.join(sorted(x)))
+rules['consequents'] = rules['consequents'].apply(lambda x: ', '.join(sorted(x)))
+
+rules_notas['antecedents'] = rules_notas['antecedents'].apply(lambda x: ', '.join(sorted(x)))
+rules_notas['consequents'] = rules_notas['consequents'].apply(lambda x: ', '.join(sorted(x)))
 
 # =========================
 # 8. SALVAR RESULTADO
@@ -91,11 +128,19 @@ rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv(
     sep=';'
 )
 
-print("Arquivo salvo: regras_associacao2.csv")
+print("Arquivo salvo: regras_associacao.csv")
+
+rules_notas[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv(
+    "regras_associacao_NU_NOTA.csv",
+    index=False,
+    sep=';'
+)
+
+print("Arquivo salvo: regras_associacao_NU_NOTA.csv")
 
 # =========================
 # 9. MOSTRAR TOP REGRAS
 # =========================
-print("\nTop 10 regras:")
-print(rules[['antecedents', 'consequents',
-      'support', 'confidence', 'lift']].head(10))
+# print("\nTop 10 regras:")
+# print(rules[['antecedents', 'consequents',
+#       'support', 'confidence', 'lift']].head(10))
