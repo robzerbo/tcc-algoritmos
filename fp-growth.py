@@ -5,15 +5,15 @@ from mlxtend.preprocessing import TransactionEncoder
 # =========================
 # CONFIGURAÇÕES
 # =========================
-ARQUIVO = "M_BP.csv"
-SUPPORT = 0.3
-CONFIDENCE = 0.7
-LIFT = 1.5
+ARQUIVO = "M_F_MAP_A_CR_DISC_CR_apenas_questoes.csv"
+SUPPORT = 0.5
+CONFIDENCE = 0.6
+LIFT = 1.0
 
 # =========================
 # 1. LEITURA
 # =========================
-df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1')
+df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1', nrows=100000)
 
 print("Dados carregados:", df.shape)
 
@@ -42,6 +42,9 @@ print("Transformação em itens concluída")
 te = TransactionEncoder()
 te_array = te.fit(transactions).transform(transactions, sparse=True)
 
+# te_array = te.fit(transactions).transform(transactions)
+# df_encoded = pd.DataFrame(te_array, columns=te.columns_)
+te_array = te.fit(transactions).transform(transactions, sparse=True)
 df_encoded = pd.DataFrame.sparse.from_spmatrix(te_array, columns=te.columns_)
 
 # reduzir memória

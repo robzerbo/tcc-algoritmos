@@ -12,12 +12,12 @@ from collections import Counter
 
 nome_base = 'M_BP'
 
-# df = pd.read_csv(
-#     nome_base+'.csv',
-#     encoding='latin1',
-#     sep=';',
-#     chunksize=600000
-# )
+df = pd.read_csv(
+    nome_base+'.csv',
+    encoding='latin1',
+    sep=';',
+    # chunksize=600000
+)
 
 # print("Quantidade de colunas: "+str(df.shape[1]))
 
@@ -647,7 +647,7 @@ def categorizaOneHot(nome_base):
     
     total_filtrado = 0
 
-    df_name = nome_base + '_COneHot2.csv'
+    df_name = nome_base + '_COneHot.csv'
 
     if os.path.exists(df_name):
         os.remove(df_name)
@@ -670,7 +670,8 @@ def categorizaOneHot(nome_base):
 
     df_encoded = pd.DataFrame.sparse.from_spmatrix(te_array, columns=te.columns_)
 
-    df_encoded = df_encoded.astype('bool')
+    # deixar como int apenas para quando for gerar o .csv para teste. o ideal é deixar 'bool' mesmo
+    df_encoded = df_encoded.astype('int8')
 
     print("One-hot concluído:", df_encoded.shape)
 
@@ -685,7 +686,7 @@ def categorizaOneHot(nome_base):
 
     print("Total filtrado:", total_filtrado)
 
-categorizaOneHot(nome_base)
+# categorizaOneHot(nome_base)
 
 def filtraColunasPorSuporte(df, min_support):
     print("Retirando colunas que não atinjam o suppot mínimo...")
