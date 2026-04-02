@@ -94,7 +94,7 @@ def kMeansBestK(df, colNumericas):
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
-    best_k = 3
+    best_k = 5
 
     kmeans = KMeans(n_clusters=best_k, random_state=42, n_init=10)
     df_model['cluster'] = kmeans.fit_predict(X_scaled)
@@ -103,7 +103,7 @@ def kMeansBestK(df, colNumericas):
     df['cluster'] = None
     df.loc[df_model.index, 'cluster'] = df_model['cluster']
 
-    df.to_csv(BASE+'_KMB.csv', sep=';', index=False)
+    df.to_csv(BASE+'_KMB'+str(best_k)+'.csv', sep=';', index=False)
 
     # Distribuição por quantidade de registros em cada cluster
     cluster_counts = df_model['cluster'].value_counts().sort_index()
