@@ -10,13 +10,13 @@ from collections import Counter
 # Total de registros sem filtro: 3.933.955
 # Total de registros filtrados: 2.086.303
 
-nome_base = 'M_BP'
+nome_base = 'M_KM3_DISC_KMB'
 
 df = pd.read_csv(
     nome_base+'.csv',
     encoding='latin1',
     sep=';',
-    # chunksize=600000
+    chunksize=600000
 )
 
 # print("Quantidade de colunas: "+str(df.shape[1]))
@@ -52,16 +52,19 @@ def distribuicao_categoria(df, coluna):
     df_resultado = pd.DataFrame.from_dict(
         contagem_total, orient='index', columns=['quantidade']
     )
-    
-    # Adiciona a coluna de percentual
-    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
-    
-    # ordena
-    df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
 
     # transforma índice em coluna
     df_resultado = df_resultado.reset_index()
-    df_resultado.columns = ['categoria', 'quantidade', 'percentual']
+    df_resultado.columns = ['categoria', 'quantidade']
+
+    # Adiciona a coluna de percentual
+    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
+
+    # ordena pelo percentual
+    # df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
+    
+    # ordena pela categoria
+    df_resultado = df_resultado.sort_values(by='categoria')
 
     # salva em .csv
     df_resultado.to_csv(
@@ -70,19 +73,15 @@ def distribuicao_categoria(df, coluna):
         encoding='latin1'
     )
 
-    # Converte para DataFrame
-    df_resultado = pd.DataFrame.from_dict(contagem_total, orient='index', columns=['quantidade'])
-    
-    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
-
-    df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
-
     print("\nDistribuição final:")
     print(df_resultado)
 
     # Plot quantidade bruta
-    plt.figure()
-    df_resultado['quantidade'].plot(kind='bar')
+    df_resultado.plot(
+        x='categoria',
+        y='quantidade',
+        kind='bar'
+    )
     plt.title(f'Distribuição: {coluna}')
     plt.xlabel('Categorias')
     plt.ylabel('Quantidade de registros')
@@ -91,8 +90,11 @@ def distribuicao_categoria(df, coluna):
     plt.show()
 
     # Plot porcentagem
-    plt.figure()
-    df_resultado['percentual'].plot(kind='bar')
+    df_resultado.plot(
+        x='categoria',
+        y='percentual',
+        kind='bar'
+    )
     plt.title(f'Distribuição: {coluna}')
     plt.xlabel('Categorias')
     plt.ylabel('Porcentagem de registros')
@@ -100,9 +102,113 @@ def distribuicao_categoria(df, coluna):
     plt.tight_layout()
     plt.show()
 
-colunaCat = 'Q006'
+colunaCat = 'Q020'
 
 # distribuicao_categoria(df, colunaCat)
+    
+def reduzDimencionalidade(df):
+    primeiro_chunk = True
+    total_registros = 0
+
+    df_name = nome_base + '_RD.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i} com {len(chunk)} linhas")
+
+        # TP_FAIXA_ETARIA
+        mapTP_FAIXA_ETARIA = {
+            1 : 'A',
+            2 : 'B',
+            3 : 'C',
+            4 : 'D',
+            5 : 'E',
+            6 : 'F',
+            7 : 'F',
+            8 : 'F',
+            9 : 'G',
+            10 : 'G',
+            11 : 'G',
+            12 : 'H',
+            13 : 'H',
+            14 : 'H',
+            15 : 'H',
+            16 : 'H',
+            17 : 'H',
+            18 : 'H',
+            19 : 'H',
+            20 : 'H'
+        }
+        
+        chunk['TP_FAIXA_ETARIA'] = chunk['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
+        
+        # Q005: Quantidade de moradores da residência
+        mapQ005 = {
+            1 : 'A',
+            2 : 'B',
+            3 : 'B',
+            4 : 'C',
+            5 : 'C',
+            6 : 'D',
+            7 : 'D',
+            8 : 'D',
+            9 : 'E',
+            10 : 'E',
+            11 : 'E',
+            12 : 'E',
+            13 : 'E',
+            14 : 'E',
+            15 : 'E',
+            16 : 'E',
+            17 : 'E',
+            18 : 'E',
+            19 : 'E',
+            20 : 'E'
+        }
+        
+        chunk['Q005'] = chunk['Q005'].map(mapQ005)
+        
+        # Q006: Renda familiar
+        mapQ006 = {
+            'A' : 'A',
+            'B' : 'B',
+            'C' : 'C',
+            'D' : 'C',
+            'E' : 'C',
+            'F' : 'C',
+            'G' : 'D',
+            'H' : 'D',
+            'I' : 'E',
+            'J' : 'E',
+            'K' : 'E',
+            'L' : 'E',
+            'M' : 'E',
+            'N' : 'F',
+            'O' : 'F',
+            'P' : 'F',
+            'Q' : 'F'
+        }
+        
+        chunk['Q006'] = chunk['Q006'].map(mapQ006)
+
+        total_registros += len(chunk)
+
+        chunk.to_csv(
+            df_name,
+            mode='a',
+            header=primeiro_chunk,
+            sep=';',
+            index=False,
+            encoding='latin1'
+        )
+
+        primeiro_chunk = False
+
+    print("Total filtrado:", total_registros)
+
+# reduzDimencionalidade(df)
 
 def removeColunas(df, colunas):
     primeiro_chunk = True
@@ -150,10 +256,11 @@ colunas = [
 ]
 
 
-col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT',
-       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 'NU_NOTA_REDACAO', 
+col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 
+    #    'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'NU_NOTA_REDACAO', 
+       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 
        'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT', 
-       'RESULT_CN_CAT','RESULT_CH_CAT','RESULT_LC_CAT','RESULT_MT_CAT',
+    #    'RESULT_CN_CAT','RESULT_CH_CAT','RESULT_LC_CAT','RESULT_MT_CAT',
        'RESULT_LC_Q1', 'RESULT_LC_Q2', 'RESULT_LC_Q3', 'RESULT_LC_Q4', 'RESULT_LC_Q5', 'RESULT_LC_Q6', 'RESULT_LC_Q7', 'RESULT_LC_Q8', 
        'RESULT_LC_Q9', 'RESULT_LC_Q10', 'RESULT_LC_Q11', 'RESULT_LC_Q12', 'RESULT_LC_Q13', 'RESULT_LC_Q14', 'RESULT_LC_Q15', 
        'RESULT_LC_Q16', 'RESULT_LC_Q17', 'RESULT_LC_Q18', 'RESULT_LC_Q19', 'RESULT_LC_Q20', 'RESULT_LC_Q21', 'RESULT_LC_Q22', 
@@ -183,13 +290,80 @@ col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 'NU_NOTA_CN', 
 
 ]
 
+colMat = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',  
+       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 
+       'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT', 
+    #    'RESULT_CN_CAT','RESULT_CH_CAT','RESULT_LC_CAT','RESULT_MT_CAT',
+       'RESULT_LC_Q1', 'RESULT_LC_Q2', 'RESULT_LC_Q3', 'RESULT_LC_Q4', 'RESULT_LC_Q5', 'RESULT_LC_Q6', 'RESULT_LC_Q7', 'RESULT_LC_Q8', 
+       'RESULT_LC_Q9', 'RESULT_LC_Q10', 'RESULT_LC_Q11', 'RESULT_LC_Q12', 'RESULT_LC_Q13', 'RESULT_LC_Q14', 'RESULT_LC_Q15', 
+       'RESULT_LC_Q16', 'RESULT_LC_Q17', 'RESULT_LC_Q18', 'RESULT_LC_Q19', 'RESULT_LC_Q20', 'RESULT_LC_Q21', 'RESULT_LC_Q22', 
+       'RESULT_LC_Q23', 'RESULT_LC_Q24', 'RESULT_LC_Q25', 'RESULT_LC_Q26', 'RESULT_LC_Q27', 'RESULT_LC_Q28', 'RESULT_LC_Q29', 
+       'RESULT_LC_Q30', 'RESULT_LC_Q31', 'RESULT_LC_Q32', 'RESULT_LC_Q33', 'RESULT_LC_Q34', 'RESULT_LC_Q35', 'RESULT_LC_Q36', 
+       'RESULT_LC_Q37', 'RESULT_LC_Q38', 'RESULT_LC_Q39', 'RESULT_LC_Q40', 'RESULT_LC_Q41', 'RESULT_LC_Q42', 'RESULT_LC_Q43', 
+       'RESULT_LC_Q44', 'RESULT_LC_Q45', 'RESULT_CH_Q46', 'RESULT_CH_Q47', 'RESULT_CH_Q48', 'RESULT_CH_Q49', 
+       'RESULT_CH_Q50', 'RESULT_CH_Q51', 'RESULT_CH_Q52', 'RESULT_CH_Q53', 'RESULT_CH_Q54', 'RESULT_CH_Q55', 'RESULT_CH_Q56', 
+       'RESULT_CH_Q57', 'RESULT_CH_Q58', 'RESULT_CH_Q59', 'RESULT_CH_Q60', 'RESULT_CH_Q61', 'RESULT_CH_Q62', 'RESULT_CH_Q63', 
+       'RESULT_CH_Q64', 'RESULT_CH_Q65', 'RESULT_CH_Q66', 'RESULT_CH_Q67', 'RESULT_CH_Q68', 'RESULT_CH_Q69', 'RESULT_CH_Q70', 
+       'RESULT_CH_Q71', 'RESULT_CH_Q72', 'RESULT_CH_Q73', 'RESULT_CH_Q74', 'RESULT_CH_Q75', 'RESULT_CH_Q76', 'RESULT_CH_Q77', 
+       'RESULT_CH_Q78', 'RESULT_CH_Q79', 'RESULT_CH_Q80', 'RESULT_CH_Q81', 'RESULT_CH_Q82', 'RESULT_CH_Q83', 'RESULT_CH_Q84', 
+       'RESULT_CH_Q85', 'RESULT_CH_Q86', 'RESULT_CH_Q87', 'RESULT_CH_Q88', 'RESULT_CH_Q89', 'RESULT_CH_Q90', 'RESULT_CN_Q91', 
+       'RESULT_CN_Q92', 'RESULT_CN_Q93', 'RESULT_CN_Q94', 'RESULT_CN_Q95', 'RESULT_CN_Q96', 'RESULT_CN_Q97', 'RESULT_CN_Q98', 
+       'RESULT_CN_Q99', 'RESULT_CN_Q100', 'RESULT_CN_Q101', 'RESULT_CN_Q102', 'RESULT_CN_Q103', 'RESULT_CN_Q104', 'RESULT_CN_Q105', 
+       'RESULT_CN_Q106', 'RESULT_CN_Q107', 'RESULT_CN_Q108', 'RESULT_CN_Q109', 'RESULT_CN_Q110', 'RESULT_CN_Q111', 'RESULT_CN_Q112', 
+       'RESULT_CN_Q113', 'RESULT_CN_Q114', 'RESULT_CN_Q115', 'RESULT_CN_Q116', 'RESULT_CN_Q117', 'RESULT_CN_Q118', 'RESULT_CN_Q119', 
+       'RESULT_CN_Q120', 'RESULT_CN_Q121', 'RESULT_CN_Q122', 'RESULT_CN_Q123', 'RESULT_CN_Q124', 'RESULT_CN_Q125', 'RESULT_CN_Q126', ''
+       'RESULT_CN_Q127', 'RESULT_CN_Q128', 'RESULT_CN_Q129', 'RESULT_CN_Q130', 'RESULT_CN_Q131', 'RESULT_CN_Q132', 'RESULT_CN_Q133', 
+       'RESULT_CN_Q134', 'RESULT_CN_Q135'
+]
+
 # 'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA', 'TP_NACIONALIDADE', 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU',
     #    'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA', 'Q001','Q002','Q003','Q004','Q005','Q006','Q007','Q008','Q009','Q010','Q011',
     #    'Q012','Q013','Q014','Q015','Q016','Q017','Q018','Q019','Q020','Q021','Q022','Q023','Q024','Q025', 'RESULT_CN_CAT', 'RESULT_CH_CAT', 'RESULT_LC_CAT', 'RESULT_MT_CAT',
 #    'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
 
-# removeColunas(df, col)
+colNotas = ['NU_NOTA_MT', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_REDACAO']
 
+removeColunas(df, colNotas)
+
+def plotHistograma(df, coluna):
+    plt.subplot(2, 2, 1)
+    plt.hist(df[coluna].dropna(), bins=50)
+    plt.title(f'Distribuição - {coluna}')
+    plt.xlabel('Nota')
+    plt.ylabel('Frequência')
+
+def plotBoxplot(df, coluna):
+    plt.subplot(2, 2, 2)
+    plt.boxplot(df[coluna].dropna(), vert=False)
+    plt.title(f'Boxplot - {coluna}')
+    plt.xlabel('Nota')
+
+def plotKde(df, coluna):
+    plt.subplot(2, 2, 3)
+    df[coluna].dropna().plot(kind='density')
+    plt.title(f'Densidade - {coluna}')
+    plt.xlabel('Nota')
+
+def mostraGraficos(df, notas):    
+    for col in notas:
+        plt.figure(figsize=(12, 8))
+
+        plotHistograma(df, col)
+        plotBoxplot(df, col)
+        plotKde(df, col)
+
+        plt.tight_layout()
+        plt.show()
+
+notas = [
+    'NU_NOTA_MT',
+    'NU_NOTA_CN',
+    'NU_NOTA_CH',
+    'NU_NOTA_LC',
+    'NU_NOTA_REDACAO'
+]
+
+# mostraGraficos(df, notas)
 
 def contaColunasNulas(df):
     soma_nulos = None
@@ -247,7 +421,7 @@ def extraiLinhasIniciais(nomeDaBase, qtLinhas=50):
     df.to_csv(nomeDaBase+'_linhas_iniciais.csv', index=False)
 
 
-# extraiLinhasIniciais('M_BP_COneHot')
+# extraiLinhasIniciais('M_KM3_DISC')
 
 
 def quantidadeRegistros(df):
@@ -298,7 +472,13 @@ def filtraTodosParametros(df):
             # não treineiro
             (chunk['IN_TREINEIRO'] == 0) &
             # redação válida
-            (chunk['TP_STATUS_REDACAO'] == 1.0)
+            (chunk['TP_STATUS_REDACAO'] == 1.0) &
+            # nota > 0
+            (chunk['NU_NOTA_CN'] > 0.0) &
+            (chunk['NU_NOTA_CH'] > 0.0) &
+            (chunk['NU_NOTA_LC'] > 0.0) &
+            (chunk['NU_NOTA_MT'] > 0.0) &
+            (chunk['NU_NOTA_REDACAO'] > 0.0)
 
         ]
 
