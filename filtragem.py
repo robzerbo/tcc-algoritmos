@@ -1,110 +1,10 @@
-import csv
 import os
 import pandas as pd
 import numpy as np
-from mlxtend.preprocessing import TransactionEncoder
-import matplotlib.pyplot as plt
-from collections import Counter
-
 
 # Total de registros sem filtro: 3.933.955
-# Total de registros filtrados: 2.086.303
+# Total de registros filtrados: 2.074.591 // 999.280
 
-nome_base = 'M_KM3_DISC_KMB'
-
-df = pd.read_csv(
-    nome_base+'.csv',
-    encoding='latin1',
-    sep=';',
-    chunksize=600000
-)
-
-# print("Quantidade de colunas: "+str(df.shape[1]))
-
-# for chunk in df:
-#     print(chunk.columns)
-#     break
-# for chunk in df:
-#     print(chunk['TX_RESPOSTAS_CN'].head())
-#     break
-
-def distribuicao_categoria(df, coluna):
-    total_registros = 0
-    contagem_total = Counter()
-
-    df_name = nome_base+'_'+coluna+'_distribuicao.csv'
-
-    if os.path.exists(df_name):
-        os.remove(df_name)
-    
-    for i, chunk in enumerate(df, start=1):
-        print(f"Processando chunk {i} com {len(chunk)} linhas")
-
-        # Conta valores da coluna no chunk
-        contagem_chunk = chunk[coluna].value_counts(dropna=False)
-        total_registros += len(chunk)
-
-        # Soma ao total
-        for categoria, qtd in contagem_chunk.items():
-            contagem_total[categoria] += qtd
-    
-    # Cria o dataFrame com a coluna de quantidade
-    df_resultado = pd.DataFrame.from_dict(
-        contagem_total, orient='index', columns=['quantidade']
-    )
-
-    # transforma índice em coluna
-    df_resultado = df_resultado.reset_index()
-    df_resultado.columns = ['categoria', 'quantidade']
-
-    # Adiciona a coluna de percentual
-    df_resultado['percentual'] = df_resultado['quantidade'] / total_registros * 100
-
-    # ordena pelo percentual
-    # df_resultado = df_resultado.sort_values(by='percentual', ascending=False)
-    
-    # ordena pela categoria
-    df_resultado = df_resultado.sort_values(by='categoria')
-
-    # salva em .csv
-    df_resultado.to_csv(
-        df_name,
-        sep=';',
-        encoding='latin1'
-    )
-
-    print("\nDistribuição final:")
-    print(df_resultado)
-
-    # Plot quantidade bruta
-    df_resultado.plot(
-        x='categoria',
-        y='quantidade',
-        kind='bar'
-    )
-    plt.title(f'Distribuição: {coluna}')
-    plt.xlabel('Categorias')
-    plt.ylabel('Quantidade de registros')
-    plt.xticks(rotation=45)
-    plt.tight_layout()
-    plt.show()
-
-    # Plot porcentagem
-    df_resultado.plot(
-        x='categoria',
-        y='percentual',
-        kind='bar'
-    )
-    plt.title(f'Distribuição: {coluna}')
-    plt.xlabel('Categorias')
-    plt.ylabel('Porcentagem de registros')
-    plt.xticks(rotation=45)
-    plt.tight_layout()
-    plt.show()
-
-colunaCat = 'Q020'
-
-# distribuicao_categoria(df, colunaCat)
     
 def reduzDimencionalidade(df):
     primeiro_chunk = True
@@ -153,7 +53,7 @@ def reduzDimencionalidade(df):
             5 : 'C',
             6 : 'D',
             7 : 'D',
-            8 : 'D',
+            8 : 'E',
             9 : 'E',
             10 : 'E',
             11 : 'E',
@@ -176,22 +76,81 @@ def reduzDimencionalidade(df):
             'B' : 'B',
             'C' : 'C',
             'D' : 'C',
-            'E' : 'C',
-            'F' : 'C',
-            'G' : 'D',
-            'H' : 'D',
-            'I' : 'E',
-            'J' : 'E',
-            'K' : 'E',
-            'L' : 'E',
-            'M' : 'E',
-            'N' : 'F',
-            'O' : 'F',
-            'P' : 'F',
-            'Q' : 'F'
+            'E' : 'D',
+            'F' : 'D',
+            'G' : 'E',
+            'H' : 'E',
+            'I' : 'F',
+            'J' : 'F',
+            'K' : 'F',
+            'L' : 'F',
+            'M' : 'F',
+            'N' : 'G',
+            'O' : 'G',
+            'P' : 'G',
+            'Q' : 'G'
         }
         
         chunk['Q006'] = chunk['Q006'].map(mapQ006)
+
+        # SG_UF_PROVA: estado -> região
+        mapSG_UF_PROVA = {
+            'AC': 'N',
+            'AP': 'N',
+            'AM': 'N',
+            'PA': 'N',
+            'RO': 'N',
+            'RR': 'N',
+            'TO': 'N',
+            'AL': 'ND',
+            'BA': 'ND',
+            'CE': 'ND',
+            'MA': 'ND',
+            'PB': 'ND',
+            'PE': 'ND',
+            'PI': 'ND',
+            'RN': 'ND',
+            'SE': 'ND',
+            'DF': 'CO',
+            'GO': 'CO',
+            'MT': 'CO',
+            'MS': 'CO',
+            'ES': 'SD',
+            'MG': 'SD',
+            'RJ': 'SD',
+            'SP': 'SD',
+            'PR': 'S',
+            'RS': 'S',
+            'SC': 'S'
+        }
+
+        mapSG_UF_PROVA2 = {
+            'N' : 0,
+            'ND' : 1, 
+            'CO' : 2,
+            'SD' : 3,
+            'S' : 4
+        }
+
+        chunk['SG_UF_PROVA'] = chunk['SG_UF_PROVA'].map(mapSG_UF_PROVA)
+        
+        mapTP_SEXO = {
+            'M' : 0,
+            'F' : 1
+        }
+        
+        chunk['TP_SEXO'] = chunk['TP_SEXO'].map(mapTP_SEXO)
+
+        def letras_para_numeros(valor):
+            if pd.isna(valor):
+                return valor
+            if isinstance(valor, str) and len(valor) == 1 and valor.isalpha():
+                return ord(valor.upper()) - ord('A')
+            return valor
+                
+        for col in chunk.columns:
+            if col.startswith('Q') or col in ['TP_FAIXA_ETARIA']:
+                chunk[col] = chunk[col].apply(letras_para_numeros)
 
         total_registros += len(chunk)
 
@@ -207,8 +166,6 @@ def reduzDimencionalidade(df):
         primeiro_chunk = False
 
     print("Total filtrado:", total_registros)
-
-# reduzDimencionalidade(df)
 
 def removeColunas(df, colunas):
     primeiro_chunk = True
@@ -235,25 +192,6 @@ def removeColunas(df, colunas):
         primeiro_chunk = False
 
     print("Concluído")
-
-
-colunas = [
-    # Colunas com a maioria dos dados vazia retiradas
-    'TP_ENSINO', 'CO_MUNICIPIO_ESC', 'NO_MUNICIPIO_ESC', 'CO_UF_ESC', 'SG_UF_ESC', 'TP_DEPENDENCIA_ADM_ESC',
-    'TP_LOCALIZACAO_ESC', 'TP_SIT_FUNC_ESC',
-    # Coluna de presença nas provas filtrada e retirada
-    'TP_PRESENCA_CN', 'TP_PRESENCA_CH', 'TP_PRESENCA_LC', 'TP_PRESENCA_MT',
-    # Coluna de respostas, gabarito e código de prova retiradas apos mapeamento e descoberta de acertos/erros
-    'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
-    'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
-    'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
-    # Coluna status redação filtrada e retirada
-    'TP_STATUS_REDACAO',
-    # Treineiro filtrado e retirado
-    'IN_TREINEIRO',
-    # Outras colunas irrelevantes para a mineração
-    'NU_INSCRICAO', 'NU_ANO'
-]
 
 
 col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 
@@ -290,30 +228,29 @@ col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',
 
 ]
 
-colMat = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',  
-       'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 
-       'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT', 
-    #    'RESULT_CN_CAT','RESULT_CH_CAT','RESULT_LC_CAT','RESULT_MT_CAT',
-       'RESULT_LC_Q1', 'RESULT_LC_Q2', 'RESULT_LC_Q3', 'RESULT_LC_Q4', 'RESULT_LC_Q5', 'RESULT_LC_Q6', 'RESULT_LC_Q7', 'RESULT_LC_Q8', 
-       'RESULT_LC_Q9', 'RESULT_LC_Q10', 'RESULT_LC_Q11', 'RESULT_LC_Q12', 'RESULT_LC_Q13', 'RESULT_LC_Q14', 'RESULT_LC_Q15', 
-       'RESULT_LC_Q16', 'RESULT_LC_Q17', 'RESULT_LC_Q18', 'RESULT_LC_Q19', 'RESULT_LC_Q20', 'RESULT_LC_Q21', 'RESULT_LC_Q22', 
-       'RESULT_LC_Q23', 'RESULT_LC_Q24', 'RESULT_LC_Q25', 'RESULT_LC_Q26', 'RESULT_LC_Q27', 'RESULT_LC_Q28', 'RESULT_LC_Q29', 
-       'RESULT_LC_Q30', 'RESULT_LC_Q31', 'RESULT_LC_Q32', 'RESULT_LC_Q33', 'RESULT_LC_Q34', 'RESULT_LC_Q35', 'RESULT_LC_Q36', 
-       'RESULT_LC_Q37', 'RESULT_LC_Q38', 'RESULT_LC_Q39', 'RESULT_LC_Q40', 'RESULT_LC_Q41', 'RESULT_LC_Q42', 'RESULT_LC_Q43', 
-       'RESULT_LC_Q44', 'RESULT_LC_Q45', 'RESULT_CH_Q46', 'RESULT_CH_Q47', 'RESULT_CH_Q48', 'RESULT_CH_Q49', 
-       'RESULT_CH_Q50', 'RESULT_CH_Q51', 'RESULT_CH_Q52', 'RESULT_CH_Q53', 'RESULT_CH_Q54', 'RESULT_CH_Q55', 'RESULT_CH_Q56', 
-       'RESULT_CH_Q57', 'RESULT_CH_Q58', 'RESULT_CH_Q59', 'RESULT_CH_Q60', 'RESULT_CH_Q61', 'RESULT_CH_Q62', 'RESULT_CH_Q63', 
-       'RESULT_CH_Q64', 'RESULT_CH_Q65', 'RESULT_CH_Q66', 'RESULT_CH_Q67', 'RESULT_CH_Q68', 'RESULT_CH_Q69', 'RESULT_CH_Q70', 
-       'RESULT_CH_Q71', 'RESULT_CH_Q72', 'RESULT_CH_Q73', 'RESULT_CH_Q74', 'RESULT_CH_Q75', 'RESULT_CH_Q76', 'RESULT_CH_Q77', 
-       'RESULT_CH_Q78', 'RESULT_CH_Q79', 'RESULT_CH_Q80', 'RESULT_CH_Q81', 'RESULT_CH_Q82', 'RESULT_CH_Q83', 'RESULT_CH_Q84', 
-       'RESULT_CH_Q85', 'RESULT_CH_Q86', 'RESULT_CH_Q87', 'RESULT_CH_Q88', 'RESULT_CH_Q89', 'RESULT_CH_Q90', 'RESULT_CN_Q91', 
-       'RESULT_CN_Q92', 'RESULT_CN_Q93', 'RESULT_CN_Q94', 'RESULT_CN_Q95', 'RESULT_CN_Q96', 'RESULT_CN_Q97', 'RESULT_CN_Q98', 
-       'RESULT_CN_Q99', 'RESULT_CN_Q100', 'RESULT_CN_Q101', 'RESULT_CN_Q102', 'RESULT_CN_Q103', 'RESULT_CN_Q104', 'RESULT_CN_Q105', 
-       'RESULT_CN_Q106', 'RESULT_CN_Q107', 'RESULT_CN_Q108', 'RESULT_CN_Q109', 'RESULT_CN_Q110', 'RESULT_CN_Q111', 'RESULT_CN_Q112', 
-       'RESULT_CN_Q113', 'RESULT_CN_Q114', 'RESULT_CN_Q115', 'RESULT_CN_Q116', 'RESULT_CN_Q117', 'RESULT_CN_Q118', 'RESULT_CN_Q119', 
-       'RESULT_CN_Q120', 'RESULT_CN_Q121', 'RESULT_CN_Q122', 'RESULT_CN_Q123', 'RESULT_CN_Q124', 'RESULT_CN_Q125', 'RESULT_CN_Q126', ''
-       'RESULT_CN_Q127', 'RESULT_CN_Q128', 'RESULT_CN_Q129', 'RESULT_CN_Q130', 'RESULT_CN_Q131', 'RESULT_CN_Q132', 'RESULT_CN_Q133', 
-       'RESULT_CN_Q134', 'RESULT_CN_Q135'
+colMat = [
+        'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT', 
+        # 'RESULT_CN_CAT','RESULT_CH_CAT','RESULT_LC_CAT','RESULT_MT_CAT',
+        'RESULT_LC_Q1', 'RESULT_LC_Q2', 'RESULT_LC_Q3', 'RESULT_LC_Q4', 'RESULT_LC_Q5', 'RESULT_LC_Q6', 'RESULT_LC_Q7', 'RESULT_LC_Q8', 
+        'RESULT_LC_Q9', 'RESULT_LC_Q10', 'RESULT_LC_Q11', 'RESULT_LC_Q12', 'RESULT_LC_Q13', 'RESULT_LC_Q14', 'RESULT_LC_Q15', 
+        'RESULT_LC_Q16', 'RESULT_LC_Q17', 'RESULT_LC_Q18', 'RESULT_LC_Q19', 'RESULT_LC_Q20', 'RESULT_LC_Q21', 'RESULT_LC_Q22', 
+        'RESULT_LC_Q23', 'RESULT_LC_Q24', 'RESULT_LC_Q25', 'RESULT_LC_Q26', 'RESULT_LC_Q27', 'RESULT_LC_Q28', 'RESULT_LC_Q29', 
+        'RESULT_LC_Q30', 'RESULT_LC_Q31', 'RESULT_LC_Q32', 'RESULT_LC_Q33', 'RESULT_LC_Q34', 'RESULT_LC_Q35', 'RESULT_LC_Q36', 
+        'RESULT_LC_Q37', 'RESULT_LC_Q38', 'RESULT_LC_Q39', 'RESULT_LC_Q40', 'RESULT_LC_Q41', 'RESULT_LC_Q42', 'RESULT_LC_Q43', 
+        'RESULT_LC_Q44', 'RESULT_LC_Q45', 'RESULT_CH_Q46', 'RESULT_CH_Q47', 'RESULT_CH_Q48', 'RESULT_CH_Q49', 
+        'RESULT_CH_Q50', 'RESULT_CH_Q51', 'RESULT_CH_Q52', 'RESULT_CH_Q53', 'RESULT_CH_Q54', 'RESULT_CH_Q55', 'RESULT_CH_Q56', 
+        'RESULT_CH_Q57', 'RESULT_CH_Q58', 'RESULT_CH_Q59', 'RESULT_CH_Q60', 'RESULT_CH_Q61', 'RESULT_CH_Q62', 'RESULT_CH_Q63', 
+        'RESULT_CH_Q64', 'RESULT_CH_Q65', 'RESULT_CH_Q66', 'RESULT_CH_Q67', 'RESULT_CH_Q68', 'RESULT_CH_Q69', 'RESULT_CH_Q70', 
+        'RESULT_CH_Q71', 'RESULT_CH_Q72', 'RESULT_CH_Q73', 'RESULT_CH_Q74', 'RESULT_CH_Q75', 'RESULT_CH_Q76', 'RESULT_CH_Q77', 
+        'RESULT_CH_Q78', 'RESULT_CH_Q79', 'RESULT_CH_Q80', 'RESULT_CH_Q81', 'RESULT_CH_Q82', 'RESULT_CH_Q83', 'RESULT_CH_Q84', 
+        'RESULT_CH_Q85', 'RESULT_CH_Q86', 'RESULT_CH_Q87', 'RESULT_CH_Q88', 'RESULT_CH_Q89', 'RESULT_CH_Q90', 'RESULT_CN_Q91', 
+        'RESULT_CN_Q92', 'RESULT_CN_Q93', 'RESULT_CN_Q94', 'RESULT_CN_Q95', 'RESULT_CN_Q96', 'RESULT_CN_Q97', 'RESULT_CN_Q98', 
+        'RESULT_CN_Q99', 'RESULT_CN_Q100', 'RESULT_CN_Q101', 'RESULT_CN_Q102', 'RESULT_CN_Q103', 'RESULT_CN_Q104', 'RESULT_CN_Q105', 
+        'RESULT_CN_Q106', 'RESULT_CN_Q107', 'RESULT_CN_Q108', 'RESULT_CN_Q109', 'RESULT_CN_Q110', 'RESULT_CN_Q111', 'RESULT_CN_Q112', 
+        'RESULT_CN_Q113', 'RESULT_CN_Q114', 'RESULT_CN_Q115', 'RESULT_CN_Q116', 'RESULT_CN_Q117', 'RESULT_CN_Q118', 'RESULT_CN_Q119', 
+        'RESULT_CN_Q120', 'RESULT_CN_Q121', 'RESULT_CN_Q122', 'RESULT_CN_Q123', 'RESULT_CN_Q124', 'RESULT_CN_Q125', 'RESULT_CN_Q126',
+        'RESULT_CN_Q127', 'RESULT_CN_Q128', 'RESULT_CN_Q129', 'RESULT_CN_Q130', 'RESULT_CN_Q131', 'RESULT_CN_Q132', 'RESULT_CN_Q133', 
+        'RESULT_CN_Q134', 'RESULT_CN_Q135'
 ]
 
 # 'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA', 'TP_NACIONALIDADE', 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU',
@@ -321,121 +258,27 @@ colMat = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',
     #    'Q012','Q013','Q014','Q015','Q016','Q017','Q018','Q019','Q020','Q021','Q022','Q023','Q024','Q025', 'RESULT_CN_CAT', 'RESULT_CH_CAT', 'RESULT_LC_CAT', 'RESULT_MT_CAT',
 #    'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
 
-colNotas = ['NU_NOTA_MT', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_REDACAO']
-
-removeColunas(df, colNotas)
-
-def plotHistograma(df, coluna):
-    plt.subplot(2, 2, 1)
-    plt.hist(df[coluna].dropna(), bins=50)
-    plt.title(f'Distribuição - {coluna}')
-    plt.xlabel('Nota')
-    plt.ylabel('Frequência')
-
-def plotBoxplot(df, coluna):
-    plt.subplot(2, 2, 2)
-    plt.boxplot(df[coluna].dropna(), vert=False)
-    plt.title(f'Boxplot - {coluna}')
-    plt.xlabel('Nota')
-
-def plotKde(df, coluna):
-    plt.subplot(2, 2, 3)
-    df[coluna].dropna().plot(kind='density')
-    plt.title(f'Densidade - {coluna}')
-    plt.xlabel('Nota')
-
-def mostraGraficos(df, notas):    
-    for col in notas:
-        plt.figure(figsize=(12, 8))
-
-        plotHistograma(df, col)
-        plotBoxplot(df, col)
-        plotKde(df, col)
-
-        plt.tight_layout()
-        plt.show()
-
-notas = [
-    'NU_NOTA_MT',
-    'NU_NOTA_CN',
-    'NU_NOTA_CH',
-    'NU_NOTA_LC',
-    'NU_NOTA_REDACAO'
+colApenasMat = [
+    'RESULT_MT_Q136', 'RESULT_MT_Q137', 'RESULT_MT_Q138',
+       'RESULT_MT_Q139', 'RESULT_MT_Q140', 'RESULT_MT_Q141', 'RESULT_MT_Q142',
+       'RESULT_MT_Q143', 'RESULT_MT_Q144', 'RESULT_MT_Q145', 'RESULT_MT_Q146',
+       'RESULT_MT_Q147', 'RESULT_MT_Q148', 'RESULT_MT_Q149', 'RESULT_MT_Q150',
+       'RESULT_MT_Q151', 'RESULT_MT_Q152', 'RESULT_MT_Q153', 'RESULT_MT_Q154',
+       'RESULT_MT_Q155', 'RESULT_MT_Q156', 'RESULT_MT_Q157', 'RESULT_MT_Q158',
+       'RESULT_MT_Q159', 'RESULT_MT_Q160', 'RESULT_MT_Q161', 'RESULT_MT_Q162',
+       'RESULT_MT_Q163', 'RESULT_MT_Q164', 'RESULT_MT_Q165', 'RESULT_MT_Q166',
+       'RESULT_MT_Q167', 'RESULT_MT_Q168', 'RESULT_MT_Q169', 'RESULT_MT_Q170',
+       'RESULT_MT_Q171', 'RESULT_MT_Q172', 'RESULT_MT_Q173', 'RESULT_MT_Q174',
+       'RESULT_MT_Q175', 'RESULT_MT_Q176', 'RESULT_MT_Q177', 'RESULT_MT_Q178',
+       'RESULT_MT_Q179', 'RESULT_MT_Q180', 'TP_ST_CONCLUSAO', 'TP_NACIONALIDADE'
 ]
 
-# mostraGraficos(df, notas)
+colNotas = ['NU_NOTA_MT', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_REDACAO']
+colNotasCAT = ['NU_NOTA_MT_CAT', 'NU_NOTA_CN_CAT', 'NU_NOTA_CH_CAT', 'NU_NOTA_LC_CAT', 'NU_NOTA_REDACAO_CAT']
 
-def contaColunasNulas(df):
-    soma_nulos = None
+c = ['Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025']
 
-    for i, chunk in enumerate(df, start=1):
-        print(f"Quantidade de registros do chunk {i}: {len(chunk)}")
-
-        nulos_chunk = chunk.isnull().sum()
-
-        if soma_nulos is None:
-            soma_nulos = nulos_chunk
-        else:
-            soma_nulos += nulos_chunk
-
-    soma_nulos.to_csv(
-        nome_base+'_Atb_Null.csv',
-        sep=';'
-    )
-
-    print("Concluído")
-
-
-# contaColunasNulas(df)
-
-def contaColunasEspec(df):
-    soma_nulos = None
-
-    for i, chunk in enumerate(df, start=1):
-        print(f"Quantidade de registros do chunk {i}: {len(chunk)}")
-
-        nulos_chunk = chunk.isnull().sum()
-
-        if soma_nulos is None:
-            soma_nulos = nulos_chunk
-        else:
-            soma_nulos += nulos_chunk
-
-    soma_nulos.to_csv(
-        nome_base+'_Atb_Null.csv',
-        sep=';'
-    )
-
-    print("Concluído")
-
-# contaColunasEspec(df)
-
-
-def extraiLinhasIniciais(nomeDaBase, qtLinhas=50):
-
-    if os.path.exists(nomeDaBase+'_linhas_iniciais.csv'):
-        os.remove(nomeDaBase+'_linhas_iniciais.csv')
-
-    df = pd.read_csv(nomeDaBase+'.csv',
-                     encoding='latin1', sep=';', nrows=qtLinhas)
-    df.to_csv(nomeDaBase+'_linhas_iniciais.csv', index=False)
-
-
-# extraiLinhasIniciais('M_KM3_DISC')
-
-
-def quantidadeRegistros(df):
-    registrosTotais = 0
-
-    for i, chunk in enumerate(df, start=1):
-        print(f"Quantidade de registros do chunk {i}: {len(chunk)}")
-        registrosTotais += len(chunk)
-
-    print("Total:", registrosTotais)
-
-
-# quantidadeRegistros(df)
-
+c2 = ['TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q007', 'Q008', 'Q012', 'Q015', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q023']
 # ==============================================================================================================
 # ==============================================================================================================
 # FILTRO
@@ -478,8 +321,8 @@ def filtraTodosParametros(df):
             (chunk['NU_NOTA_CH'] > 0.0) &
             (chunk['NU_NOTA_LC'] > 0.0) &
             (chunk['NU_NOTA_MT'] > 0.0) &
-            (chunk['NU_NOTA_REDACAO'] > 0.0)
-
+            (chunk['NU_NOTA_REDACAO'] > 0.0) &
+            (chunk['TP_ESCOLA'] > 1)
         ]
 
         total_filtrado += len(df_filtrado)
@@ -496,8 +339,6 @@ def filtraTodosParametros(df):
 
     print("Total filtrado:", total_filtrado)
 
-
-# filtraTodosParametros(df)
 
 # ==============================================================================================================
 # ==============================================================================================================
@@ -668,8 +509,6 @@ def mapeiaRespostasGabarito(df):
     print("Total Mapeado:", total_mapeado)
 
 
-# mapeiaRespostasGabarito(df)
-
 # ==============================================================================================================
 # ==============================================================================================================
 # CALCULA ACERTO/ERROS E SOMA TUDO NO FINAL PARA CADA ÁREA
@@ -749,9 +588,6 @@ def resultadoDeACertosPorArea(df):
 
     print("Total processado: ", total_processado)
 
-
-# resultadoDeACertosPorArea(df)
-
 # ==============================================================================================================
 # ==============================================================================================================
 # CATEGORIZA NOTAS DAS PROVAS E DA REDAÇÃO
@@ -776,27 +612,34 @@ def categorizaNota(df):
             'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'NU_NOTA_REDACAO'
         ]
 
-        for col in colunas_notas:
-            if col in chunk.columns:
-                chunk[col + '_CAT'] = pd.cut(
-                    chunk[col].clip(0, 1000),
-                    bins=[0, 200, 400, 600, 800, 1000],
-                    labels=['E', 'D', 'C', 'B', 'A'],
-                    include_lowest=True
-                )
+        chunk['MEDIA_GERAL_CAT'] = pd.cut(
+            chunk[colunas_notas].mean(axis=1).clip(0, 1000),
+            bins=[0, 500, 600, 1000],
+            labels=['C', 'B', 'A'],
+            include_lowest=True
+        )
 
-        colunas_resultado = [
-            'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
-        ]
+        # for col in colunas_notas:
+        #     if col in chunk.columns:
+        #         chunk[col + '_CAT'] = pd.cut(
+        #             chunk[col].clip(0, 1000),
+        #             bins=[0, 500, 600, 1000],
+        #             labels=['C', 'B', 'A'],
+        #             include_lowest=True
+        #         )
 
-        for col in colunas_resultado:
-            if col in chunk.columns:
-                chunk[col + '_CAT'] = pd.cut(
-                    chunk[col].clip(0, 45),
-                    bins=[0, 9, 18, 27, 36, 45],
-                    labels=['E', 'D', 'C', 'B', 'A'],
-                    include_lowest=True
-                )
+        # colunas_resultado = [
+        #     'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
+        # ]
+
+        # for col in colunas_resultado:
+        #     if col in chunk.columns:
+        #         chunk[col + '_CAT'] = pd.cut(
+        #             chunk[col].clip(0, 45),
+        #             bins=[0, 9, 18, 27, 36, 45],
+        #             labels=['E', 'D', 'C', 'B', 'A'],
+        #             include_lowest=True
+        #         )
 
         total_filtrado += len(chunk)
 
@@ -814,90 +657,65 @@ def categorizaNota(df):
     print("Total filtrado:", total_filtrado)
 
 
+# ==============================================================================================================
+
+# Colunas para serem retiradas no processo
+colunasIrrelevantes = [
+    # Colunas com a maioria dos dados vazia retiradas
+    'TP_ENSINO', 'CO_MUNICIPIO_ESC', 'NO_MUNICIPIO_ESC', 'CO_UF_ESC', 'SG_UF_ESC', 'TP_DEPENDENCIA_ADM_ESC',
+    'TP_LOCALIZACAO_ESC', 'TP_SIT_FUNC_ESC',
+    # Coluna de presença nas provas filtrada e retirada
+    'TP_PRESENCA_CN', 'TP_PRESENCA_CH', 'TP_PRESENCA_LC', 'TP_PRESENCA_MT',
+    # Coluna de respostas, gabarito e código de prova retiradas apos mapeamento e descoberta de acertos/erros
+    'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
+    'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
+    'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
+    # Coluna status redação filtrada e retirada
+    'TP_STATUS_REDACAO',
+    # Colunas de notas nas competências da redação
+    'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5',
+    # Treineiro filtrado e retirado
+    'IN_TREINEIRO',
+    # Outras colunas irrelevantes para a mineração
+    'NU_INSCRICAO', 'NU_ANO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA'
+]
+
+# ==============================================================================================================
+# Abertura da base
+nome_base = 'M_F_CR_RD'
+
+df = pd.read_csv(
+    nome_base+'.csv',
+    encoding='latin1',
+    sep=';',
+    chunksize=600000
+)
+# ==============================================================================================================
+# ETAPAS DA PREPARAÇÃO DA BASE PARA CLUSTERIZAÇÃO E MINERAÇÃO DE REGRAS DE ASSOCIAÇÃO
+# ==============================================================================================================
+# 1 - Filtrar a base retirando registros e atributos que não serão úteis
+
+# 1.1 - Retirar registros irrelevantes
+# filtraTodosParametros(df)
+
+# 1.2 - Retirar atributos irrelevantes 
+# removeColunas(df, colunasIrrelevantes)
+
+# 2 - Reduzir a dimensionalidade de algumas questões
+
+# reduzDimencionalidade(df)
+
+# removeColunas(df, c2)
+
+
+# 3 - Mapear as provas para a prova azul
+
+# mapeiaRespostasGabarito(df)
+
+# 4 - Derivar acerto por questao e área
+
+# resultadoDeACertosPorArea(df)
+
+# 5 - Categorizar notas
+
 # categorizaNota(df)
-
-
-def categorizaOneHot(nome_base):
-    
-    df = pd.read_csv(
-        nome_base+'.csv',
-        encoding='latin1',
-        sep=';'
-    )
-    
-    total_filtrado = 0
-
-    df_name = nome_base + '_COneHot.csv'
-
-    if os.path.exists(df_name):
-        os.remove(df_name)
-
-    colunas_cat = df.columns.tolist()
-
-    print("Shape da base antes da transformação:", df.shape)
-    print("Total de colunas categóricas:", len(colunas_cat))
-    print("Aplicando Transformação...")
-
-    transactions = df.astype(str).apply(
-        lambda row: [f"{col}={row[col]}" for col in colunas_cat],
-        axis=1
-    ).tolist()
-
-    print("Transformação em itens concluída")
-
-    te = TransactionEncoder()
-    te_array = te.fit(transactions).transform(transactions, sparse=True)
-
-    df_encoded = pd.DataFrame.sparse.from_spmatrix(te_array, columns=te.columns_)
-
-    # deixar como int apenas para quando for gerar o .csv para teste. o ideal é deixar 'bool' mesmo
-    df_encoded = df_encoded.astype('int8')
-
-    print("One-hot concluído:", df_encoded.shape)
-
-    total_filtrado += len(df_encoded)
-
-    df_encoded.to_csv(
-        df_name,
-        sep=';',
-        index=False,
-        encoding='latin1'
-    )
-
-    print("Total filtrado:", total_filtrado)
-
-# categorizaOneHot(nome_base)
-
-def filtraColunasPorSuporte(df, min_support):
-    print("Retirando colunas que não atinjam o suppot mínimo...")
-
-    total_linhas = len(df)
-    print("Quantidade de registros: "+ str(total_linhas))
-
-    print("Quantidade de colunas pré retirada: "+str(df.shape[1]))
-
-    df_name = nome_base+'_RpSup.csv'
-
-    if os.path.exists(df_name):
-        os.remove(df_name)
-
-    # cálculo vetorizado (mais eficiente)
-    suportes = df.sum() / total_linhas
-
-    # filtra colunas válidas
-    colunas_validas = suportes[suportes >= min_support].index
-
-    df_filtrado = df[colunas_validas]
-
-    # salva CSV
-    df_filtrado.to_csv(
-        df_name,
-        sep=';',
-        index=False,
-        encoding='latin1'
-    )
-
-    print("Quantidade de colunas pós retirada: "+str(df_filtrado.shape[1]))
-    print(f"Arquivo salvo como: {df_name}")
-
-# filtraColunasPorSuporte(df, 0.3)
