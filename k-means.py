@@ -2,7 +2,8 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
 from sklearn.cluster import KMeans
 from sklearn.metrics import (
     silhouette_score,
@@ -10,7 +11,7 @@ from sklearn.metrics import (
     calinski_harabasz_score
 )
 
-BASE = 'M_KM3_DISC'
+BASE = 'M_F_CR_RD_CR'
 
 df = pd.read_csv(
     BASE+".csv", 
@@ -26,64 +27,93 @@ colNumericas = [
     'NU_NOTA_REDACAO'
 ]
 
-def kMeansTestMetrics(df, colNumericas):
+colCategoricas = [
+    'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006',
+    'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'SG_UF_PROVA', 
+    'TP_LINGUA', 
+    # 'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 
+    # 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
+]
+
+def kMeansTestMetrics(df, colNumericas, colCategoricas):
     
-    df_sample = df.sample(n=50000, random_state=42)
+    df_sample = df.sample(n=100000, random_state=42)
 
     df_sample = df_sample.dropna(subset=colNumericas)
-
     X = df_sample[colNumericas]
+    
+    # df_sample = df_sample.dropna(subset=colNumericas + colCategoricas)
+    # X = df_sample[colNumericas + colCategoricas]
 
+    # versao com colunas numericas apenas
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
+
+
+    # versao com colunas categoricas
+    # preprocessor = ColumnTransformer(
+    #     transformers=[
+    #         ('num', StandardScaler(), colNumericas),
+    #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
+    #     ]
+    # )
+
+    # X_processed = preprocessor.fit_transform(X)
 
     inertia = []
     silhouette = []
     dbi = []
     calinski = []
 
-    K_range = range(2, 11)
+    maxClusters = 11
+    KRangeElbow = range(1, maxClusters)
+    KRangeOthers = range(2, maxClusters)
 
-    for k in K_range:
+    for k in KRangeElbow:
         kmeans = KMeans(n_clusters=k, random_state=42, n_init=20)
         labels = kmeans.fit_predict(X_scaled)
 
         inertia.append(kmeans.inertia_)
+    
+    for k in KRangeOthers:
+        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20)
+        labels = kmeans.fit_predict(X_scaled)
+
         silhouette.append(silhouette_score(X_scaled, labels))
-        dbi.append(davies_bouldin_score(X_scaled, labels))
+        dbi.append(davies_bouldin_score(X_scaled, labels))        
         calinski.append(calinski_harabasz_score(X_scaled, labels))
 
     plt.figure(figsize=(12, 8))
 
     # Elbow
     plt.subplot(2, 2, 1)
-    plt.plot(K_range, inertia, marker='o')
+    plt.plot(KRangeElbow, inertia, marker='o')
     plt.title("Método Elbow (Inertia)")
     plt.xlabel("K")
     plt.ylabel("Inertia")
 
     # Silhouette
     plt.subplot(2, 2, 2)
-    plt.plot(K_range, silhouette, marker='o')
+    plt.plot(KRangeOthers, silhouette, marker='o')
     plt.title("Coeficiente de Silhueta")
     plt.xlabel("K")
 
     # DBI
     plt.subplot(2, 2, 3)
-    plt.plot(K_range, dbi, marker='o')
+    plt.plot(KRangeOthers, dbi, marker='o')
     plt.title("Davies-Bouldin Index")
     plt.xlabel("K")
 
     # Calinski-Harabasz
     plt.subplot(2, 2, 4)
-    plt.plot(K_range, calinski, marker='o')
+    plt.plot(KRangeOthers, calinski, marker='o')
     plt.title("Calinski-Harabasz Index")
     plt.xlabel("K")
 
     plt.tight_layout()
     plt.show()
 
-# kMeansTestMetrics(df, colNumericas)
+kMeansTestMetrics(df, colNumericas, colCategoricas)
 
 def kMeansBestK(df, colNumericas):
 
@@ -94,7 +124,7 @@ def kMeansBestK(df, colNumericas):
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
-    best_k = 5
+    best_k = 2
 
     kmeans = KMeans(n_clusters=best_k, random_state=42, n_init=10)
     df_model['cluster'] = kmeans.fit_predict(X_scaled)
@@ -112,6 +142,7 @@ def kMeansBestK(df, colNumericas):
     
     ax1 = plt.subplot(3, 2, 1)
     cluster_counts.plot(kind='bar', ax=ax1)
+    ax1.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
     plt.title("Distribuição dos Clusters")
     plt.xlabel("Cluster")
     plt.ylabel("Quantidade")
@@ -120,6 +151,7 @@ def kMeansBestK(df, colNumericas):
     ax2 = plt.subplot(3, 2, 2)
     media_notas = df_model.groupby('cluster')[colNumericas].mean()
     media_notas.plot(kind='bar', ax=ax2)
+    ax2.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
     plt.title("Média das Notas por Cluster")
     plt.ylabel("Nota Média")
     plt.xticks(rotation=0)
@@ -128,6 +160,7 @@ def kMeansBestK(df, colNumericas):
         ax3 = plt.subplot(3, 2, 3)
         sexo = pd.crosstab(df_model['cluster'], df_model['TP_SEXO'], normalize='index')
         sexo.plot(kind='bar', stacked=True, ax=ax3)
+        ax3.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
         plt.title("Distribuição por Sexo dentro dos Clusters")
         plt.ylabel("Proporção")
         plt.xticks(rotation=0)
@@ -137,6 +170,7 @@ def kMeansBestK(df, colNumericas):
         ax4 = plt.subplot(3, 2, 4)
         cor = pd.crosstab(df_model['cluster'], df_model['TP_COR_RACA'], normalize='index')
         cor.plot(kind='bar', stacked=True, ax=ax4)
+        ax4.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
         plt.title("Distribuição por Cor/Raça dentro dos Clusters")
         plt.ylabel("Proporção")
         plt.xticks(rotation=0)
@@ -146,11 +180,21 @@ def kMeansBestK(df, colNumericas):
         ax5 = plt.subplot(3, 2, 5)
         escola = pd.crosstab(df_model['cluster'], df_model['TP_ESCOLA'], normalize='index')
         escola.plot(kind='bar', stacked=True, ax=ax5)
+        ax5.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
         plt.title("Distribuição por Tipo de Escola")
+        plt.ylabel("Proporção")
+        plt.xticks(rotation=0)
+    
+    if 'SG_UF_PROVA' in df_model.columns:
+        ax6 = plt.subplot(3, 2, 6)
+        ufAplicacao = pd.crosstab(df_model['cluster'], df_model['SG_UF_PROVA'], normalize='index')
+        ufAplicacao.plot(kind='bar', stacked=True, ax=ax6)
+        ax6.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+        plt.title("Distribuição por Estado")
         plt.ylabel("Proporção")
         plt.xticks(rotation=0)
     
     plt.tight_layout()
     plt.show()
 
-kMeansBestK(df, colNumericas)
+# kMeansBestK(df, colNumericas)
