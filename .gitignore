@@ -1,3 +1,5 @@
 # base de dados
 *.csv
 *.png
+*.txt
+*.parquet
