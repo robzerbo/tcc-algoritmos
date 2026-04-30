@@ -6,7 +6,7 @@ from mlxtend.preprocessing import TransactionEncoder
 import matplotlib.pyplot as plt
 
 
-nome_base = 'M_F_CR'
+nome_base = 'M_F_CR_RD'
 
 df = pd.read_csv(
     nome_base+'.csv',
@@ -113,7 +113,7 @@ def contaColunasNulas(df):
     print("Concluído")
 
 
-contaColunasNulas(df)
+# contaColunasNulas(df)
 
 def contaColunasEspec(df):
     soma_nulos = None
@@ -175,6 +175,11 @@ def categorizaOneHot(nome_base):
         lambda row: [f"{col}={row[col]}" for col in colunas_cat],
         axis=1
     ).tolist()
+
+    # for col in df.columns:
+    #     df[col] = col + "=" + df[col].astype(str)
+
+    # transactions = df.values.tolist()
 
     print("Transformação em itens concluída")
 

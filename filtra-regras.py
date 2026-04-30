@@ -15,11 +15,11 @@ LIFT = 1.0
 
 rules = df[
     (df['lift'] >= LIFT) &
-    (df['antecedents'].str.contains('NU_NOTA'))
+    (df['consequents'].str.contains('MEDIA_GERAL_CAT'))
 ]
 
 rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv(
-        RA+"_F.csv",
+        RA+"_F2.csv",
         index=False,
         sep=';'
     )

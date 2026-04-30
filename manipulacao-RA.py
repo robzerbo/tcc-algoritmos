@@ -2,7 +2,7 @@ import pandas as pd
 from collections import Counter
 import os
 
-RA = 'RA_lift'
+RA = 'RA_BASE_C0_lift'
 
 df = pd.read_csv(
     RA+'.csv',
@@ -37,7 +37,7 @@ def frequencia_atributos(df, coluna='antecedents'):
 
     return resultado
 
-frequencia_atributos(df, coluna='consequents')
+# frequencia_atributos(df, coluna='antecedents')
 
 def filtraColunasPorSuporte(df, min_support):
     print("Retirando colunas que não atinjam o suppot mínimo...")

@@ -5,14 +5,14 @@ import gc
 
 # ========================= # CONFIGURAÇÕES # ========================= 
 
-ARQUIVO = "M_TESTE_KMB2_DISC_CR_F.csv" 
-SUPPORT = 0.1
+ARQUIVO = "BASE_180Q_C0" 
+SUPPORT = 0.6
 CONFIDENCE = 0.7 
-LIFT = 1.1 
+LIFT = 1.0
 
 # ========================= # 1. LEITURA # ========================= 
 
-df = pd.read_csv(ARQUIVO, sep=';', encoding='latin1') 
+df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1') 
 # df = pd.read_parquet(ARQUIVO) 
 
 print("Dados carregados:", df.shape) 
@@ -20,44 +20,38 @@ print("---")
 
 # ========================= # 2. SELECIONAR COLUNAS CATEGÓRICAS # ========================= 
 
-# se fizer dessa forma, todos os clusters vao ficar na memoria. teria que adicionar tratamento de memoria pra cada um. 
-# mesmo assim, quando o primeiro executasse, os demais ficariam na memoria de qualquer forma.
-# o ganho seria para os clusters posterioes ao primeiro... acho melhor executar o algoritmo pontualmente do que fazer todos ao mesmo tempo. 
+# def getClusterData(df, nCluster): 
+#     if 'cluster' in df.columns: 
+#         df_cluster = df[df['cluster'] == nCluster].copy() 
+#         df_cluster.drop(columns=['cluster'], inplace=True) 
+#         print(f"Trabalhando com apenas o Cluster {nCluster}...") 
+#         print(f"Cluster {nCluster}: {len(df_cluster)} registros") 
+#         return df_cluster 
 
-def separaClusters(df): 
-    if 'cluster' in df.columns: clusters = {} 
-    for cluster in sorted(df['cluster'].dropna().unique()): 
-        df_cluster = df[df['cluster'] == cluster].copy() 
-    
-    df_cluster.drop(columns=['cluster'], inplace=True) 
-    clusters[cluster] = df_cluster 
-    print(f"Cluster {cluster}: {len(df_cluster)} registros") 
-    return clusters 
+# df_cluster = getClusterData(df, 0) 
 
-def dadosDeUmCluster(df, nCluster): 
-    if 'cluster' in df.columns: 
-        df_cluster = df[df['cluster'] == nCluster].copy() 
-        df_cluster.drop(columns=['cluster'], inplace=True) 
-        print(f"Trabalhando com apenas o Cluster {nCluster}...") 
-        print(f"Cluster {nCluster}: {len(df_cluster)} registros") 
-        return df_cluster 
+# del df 
+# gc.collect() 
 
-df_cluster = dadosDeUmCluster(df, 0) 
-
-del df 
-gc.collect() 
-
-colunas_cat = df_cluster.columns.tolist() 
+colunas_cat = df.columns.tolist() 
 
 print("Total de colunas categóricas:", len(colunas_cat)) 
 
 # ========================= # 3. TRANSFORMAR EM ITENS (col=valor) # ========================= 
 
-transactions = df_cluster.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
+transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
+
+# df_items = df_cluster
+
+# for col in df_items.columns:
+#     df_items[col] = col + "=" + df_items[col].astype(str)
+
+# transactions = df_items.values.tolist()
 
 print("Transformação em itens concluída") 
 print("---") 
-del df_cluster 
+del df 
+# del df_items
 gc.collect() 
 
 # ========================= # 4.1 ONE-HOT ENCODING # ========================= 
@@ -106,7 +100,7 @@ gc.collect()
 
 print("Rodando FP-Growth...") 
 
-frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True ) 
+frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True , max_len=2) 
 
 print("Itemsets encontrados:", len(frequent_items)) 
 print("---") 
@@ -138,7 +132,7 @@ def sortAndSaveRules(rules, sortBy, saveName = 'RA'):
     rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
     print("Arquivo salvo: "+saveName+"_"+sortBy+".csv") 
 
-sortAndSaveRules(rules, 'lift') 
+sortAndSaveRules(rules, 'lift', saveName='RA_'+ARQUIVO) 
 # sortAndSaveRules(rules, 'support') 
 # sortAndSaveRules(rules, 'confidence') 
 # sortAndSaveRules(rulesNotasMat, 'lift', 'RA_RESULT_MT_Q') 

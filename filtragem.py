@@ -6,6 +6,242 @@ import numpy as np
 # Total de registros filtrados: 2.074.591 // 999.280
 
     
+def renomeiaValoresAtributos(df):
+    primeiro_chunk = True
+    total_registros = 0
+
+    df_name = nome_base + '_RENOM.csv'
+
+    if os.path.exists(df_name):
+        os.remove(df_name)
+
+    mapTP_FAIXA_ETARIA = {
+        1:'16-',
+        2:'17',
+        3:'18',
+        4:'19',
+        5:'20',
+        6:'21-23',
+        7:'24-30',
+        8:'31+'
+    }
+
+    mapTP_SEXO = {
+        'M':'Masculino',
+        'F':'Feminino'
+    }
+
+    mapTP_ESTADO_CIVIL = {
+        0:'Não Informado',
+        1:'Solteiro(a)',
+        2:'Casado(a)/Mora com companheiro(a)',
+        3:'Divorciado(a)/Desquitado(a)/Separado(a)',
+        4:'Viuvo(a)'
+    }
+    
+    mapTP_COR_RACA = {
+        0:'Não declarado',
+        1:'Branca',
+        2:'Preta',
+        3:'Parda',
+        4:'Amarela',
+        5:'Indígena',
+        6:'Não dispõe da informação'
+    }
+    
+    mapTP_NACIONALIDADE = {
+        0:'Não informado',
+        1:'Brasileiro(a)',
+        2:'Brasileiro(a) Naturalizado(a)',
+        3:'Estrangeiro(a)',
+        4:'Brasileiro(a) Nato(a), nascido(a) no exterior'
+    }
+    
+    mapTP_ESCOLA = {
+        1:'Não Respondeu',
+        2:'Pública',
+        3:'Privada'
+    }
+    
+    mapSG_UF_PROVA = {
+        'S': 'Sul',
+        'SD': 'Sudeste',
+        'CO': 'Centro-Oeste',
+        'N': 'Norte',
+        'ND': 'Nordeste'
+    }
+    
+    mapTP_LINGUA = {
+        0:'Inglês',
+        1:'Espanhol'
+    }
+    
+    mapMEDIA_GERAL_CAT = {
+        'A':'1_Alto',
+        'B':'2_Médio',
+        'C':'3_Baixo'
+    }
+
+    mapQ001_002 ={
+        'A':'0_Nunca Estudou',
+        'B':'1_Não completou a 4ª série/5º ano do Ensino Fundamental',
+        'C':'2_Completou a 4ª série/5º ano, mas não completou a 8ª série/9º ano do Ensino Fundamental',
+        'D':'3_Completou a 8ª série/9º ano do Ensino Fundamental, mas não completou o Ensino Médio',
+        'E':'4_Completou o Ensino Médio, mas não completou a Faculdade',
+        'F':'5_Completou a Faculdade, mas não completou a Pós-graduação',
+        'G':'6_Completou a Pós-graduação',
+        'H':'7_Não sei'
+    }
+
+    mapQ003_004 = {
+        'A':'Grupo 1',
+        'B':'Grupo 2',
+        'C':'Grupo 3',
+        'D':'Grupo 4',
+        'E':'Grupo 5',
+        'F':'Não sei',
+    }
+
+    mapQ005 = {
+        'A':'1',
+        'B':'2-3',
+        'C':'4-5',
+        'D':'6-7',
+        'E':'8+'
+    }
+
+    mapQ006 = {
+        0:'0_Até 1 Salários Mínimos',
+        1:'1_1 a 3 Salários Mínimos',
+        2:'2_3 a 5 Salários Mínimos',
+        3:'3_5 a 15 Salários Mínimos',
+        4:'4_15+ Salários Mínimos'
+    }
+
+    mapQ007 = {
+        'A':'Não',
+        'B':'Sim, 1 ou 2 dias por semana',
+        'C':'Sim, 3 ou 4 dias por semana',
+        'D':'Sim, pelo menos 5 dias por semana'
+    }
+
+    mapQ008_a_017_Q019_Q022_Q024 = {
+        'A':'0',
+        'B':'1',
+        'C':'2',
+        'D':'3',
+        'E':'4+'
+    }
+
+    mapQ020_021_023_025 = {
+        'A':'Não',
+        'B':'Sim'
+    }
+
+    
+    for i, chunk in enumerate(df, start=1):
+        print(f"Processando chunk {i} com {len(chunk)} linhas")
+
+        # 'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA',
+        # 'TP_NACIONALIDADE',
+        # 'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA', 'MEDIA_GERAL_CAT', 
+        # 'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 
+        # 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016',  
+        # 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 
+        # 'Q025'
+        
+        chunk['TP_FAIXA_ETARIA'] = chunk['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
+        chunk['TP_SEXO'] = chunk['TP_SEXO'].map(mapTP_SEXO)
+        # chunk['TP_ESTADO_CIVIL'] = chunk['TP_ESTADO_CIVIL'].map(mapTP_ESTADO_CIVIL)
+        chunk['TP_COR_RACA'] = chunk['TP_COR_RACA'].map(mapTP_COR_RACA)
+        # chunk['TP_NACIONALIDADE'] = chunk['TP_NACIONALIDADE'].map(mapTP_NACIONALIDADE)
+        chunk['TP_ESCOLA'] = chunk['TP_ESCOLA'].map(mapTP_ESCOLA)
+        chunk['SG_UF_PROVA'] = chunk['SG_UF_PROVA'].map(mapSG_UF_PROVA)
+        chunk['TP_LINGUA'] = chunk['TP_LINGUA'].map(mapTP_LINGUA)
+        chunk['MEDIA_GERAL_CAT'] = chunk['MEDIA_GERAL_CAT'].map(mapMEDIA_GERAL_CAT)
+        chunk['Q001'] = chunk['Q001'].map(mapQ001_002)
+        chunk['Q002'] = chunk['Q002'].map(mapQ001_002)
+        chunk['Q003'] = chunk['Q003'].map(mapQ003_004)
+        chunk['Q004'] = chunk['Q004'].map(mapQ003_004)
+        chunk['Q005'] = chunk['Q005'].map(mapQ005)
+        chunk['Q006'] = chunk['Q006'].map(mapQ006)
+        chunk['Q007'] = chunk['Q007'].map(mapQ007)
+        chunk['Q008'] = chunk['Q008'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q009'] = chunk['Q009'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q010'] = chunk['Q010'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q011'] = chunk['Q011'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q012'] = chunk['Q012'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q013'] = chunk['Q013'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q014'] = chunk['Q014'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q015'] = chunk['Q015'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q016'] = chunk['Q016'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q017'] = chunk['Q017'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q018'] = chunk['Q018'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q019'] = chunk['Q019'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q020'] = chunk['Q020'].map(mapQ020_021_023_025)
+        chunk['Q021'] = chunk['Q021'].map(mapQ020_021_023_025)
+        chunk['Q022'] = chunk['Q022'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q023'] = chunk['Q023'].map(mapQ020_021_023_025)
+        chunk['Q024'] = chunk['Q024'].map(mapQ008_a_017_Q019_Q022_Q024)
+        chunk['Q025'] = chunk['Q025'].map(mapQ020_021_023_025)
+
+
+        total_registros += len(chunk)
+
+        chunk.to_csv(
+            df_name,
+            mode='a',
+            header=primeiro_chunk,
+            sep=';',
+            index=False,
+            encoding='latin1'
+        )
+
+        primeiro_chunk = False
+
+    print("Total de registros renomeados:", total_registros)
+
+def reonomeiaColunas(df):
+
+    df.rename(
+        columns={
+            'Q001':'EscoPai', 
+            'Q002':'EscoMae', 
+            'Q003':'OcupPai', 
+            'Q004':'OcupMae', 
+            'Q005':'QtMorad', 
+            'Q006':'Renda', 
+            'Q007':'EmpDom', 
+            'Q008':'Banheiro', 
+            'Q009':'Quartos', 
+            'Q010':'Carro', 
+            'Q011':'Moto', 
+            'Q012':'Geladeira', 
+            'Q013':'Freezer', 
+            'Q014':'MaqLavRoupa', 
+            'Q015':'MaqSecRoupa', 
+            'Q016':'MicroOndas', 
+            'Q017':'MaqLavLouca', 
+            'Q018':'AspPo', 
+            'Q019':'TVCor', 
+            'Q020':'DVD', 
+            'Q021':'TVAssin', 
+            'Q022':'TelCelular', 
+            'Q023':'TelFixo', 
+            'Q024':'Computador', 
+            'Q025':'Internet'
+        },
+        inplace=True
+    )
+
+    df.to_csv(
+        nome_base + '_RENOMEADO.csv',
+        index=False,
+        encoding='latin1',
+        sep=';'
+    )
+
+
 def reduzDimencionalidade(df):
     primeiro_chunk = True
     total_registros = 0
@@ -20,26 +256,26 @@ def reduzDimencionalidade(df):
 
         # TP_FAIXA_ETARIA
         mapTP_FAIXA_ETARIA = {
-            1 : 'A',
-            2 : 'B',
-            3 : 'C',
-            4 : 'D',
-            5 : 'E',
-            6 : 'F',
-            7 : 'F',
-            8 : 'F',
-            9 : 'G',
-            10 : 'G',
-            11 : 'G',
-            12 : 'H',
-            13 : 'H',
-            14 : 'H',
-            15 : 'H',
-            16 : 'H',
-            17 : 'H',
-            18 : 'H',
-            19 : 'H',
-            20 : 'H'
+            1 : 1,
+            2 : 2,
+            3 : 3,
+            4 : 4,
+            5 : 5,
+            6 : 6,
+            7 : 6,
+            8 : 6,
+            9 : 7,
+            10 : 7,
+            11 : 7,
+            12 : 8,
+            13 : 8,
+            14 : 8,
+            15 : 8,
+            16 : 8,
+            17 : 8,
+            18 : 8,
+            19 : 8,
+            20 : 8
         }
         
         chunk['TP_FAIXA_ETARIA'] = chunk['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
@@ -70,25 +306,25 @@ def reduzDimencionalidade(df):
         
         chunk['Q005'] = chunk['Q005'].map(mapQ005)
         
-        # Q006: Renda familiar
+        # Q006: Renda familiar (Mudei pra ficar de acordo com o IBGE)
         mapQ006 = {
-            'A' : 'A',
-            'B' : 'B',
-            'C' : 'C',
-            'D' : 'C',
-            'E' : 'D',
-            'F' : 'D',
-            'G' : 'E',
-            'H' : 'E',
-            'I' : 'F',
-            'J' : 'F',
-            'K' : 'F',
-            'L' : 'F',
-            'M' : 'F',
-            'N' : 'G',
-            'O' : 'G',
-            'P' : 'G',
-            'Q' : 'G'
+            'A' : 0,
+            'B' : 0,
+            'C' : 1,
+            'D' : 1,
+            'E' : 1,
+            'F' : 1,
+            'G' : 2,
+            'H' : 2,
+            'I' : 3,
+            'J' : 3,
+            'K' : 3,
+            'L' : 3,
+            'M' : 3,
+            'N' : 3,
+            'O' : 3,
+            'P' : 4,
+            'Q' : 4
         }
         
         chunk['Q006'] = chunk['Q006'].map(mapQ006)
@@ -134,23 +370,23 @@ def reduzDimencionalidade(df):
 
         chunk['SG_UF_PROVA'] = chunk['SG_UF_PROVA'].map(mapSG_UF_PROVA)
         
-        mapTP_SEXO = {
-            'M' : 0,
-            'F' : 1
-        }
+        # mapTP_SEXO = {
+        #     'M' : 0,
+        #     'F' : 1
+        # }
         
-        chunk['TP_SEXO'] = chunk['TP_SEXO'].map(mapTP_SEXO)
+        # chunk['TP_SEXO'] = chunk['TP_SEXO'].map(mapTP_SEXO)
 
-        def letras_para_numeros(valor):
-            if pd.isna(valor):
-                return valor
-            if isinstance(valor, str) and len(valor) == 1 and valor.isalpha():
-                return ord(valor.upper()) - ord('A')
-            return valor
+        # def letras_para_numeros(valor):
+        #     if pd.isna(valor):
+        #         return valor
+        #     if isinstance(valor, str) and len(valor) == 1 and valor.isalpha():
+        #         return ord(valor.upper()) - ord('A')
+        #     return valor
                 
-        for col in chunk.columns:
-            if col.startswith('Q') or col in ['TP_FAIXA_ETARIA']:
-                chunk[col] = chunk[col].apply(letras_para_numeros)
+        # for col in chunk.columns:
+        #     if col.startswith('Q') or col in ['TP_FAIXA_ETARIA']:
+        #         chunk[col] = chunk[col].apply(letras_para_numeros)
 
         total_registros += len(chunk)
 
@@ -165,7 +401,7 @@ def reduzDimencionalidade(df):
 
         primeiro_chunk = False
 
-    print("Total filtrado:", total_registros)
+    print("Total de registros transformados:", total_registros)
 
 def removeColunas(df, colunas):
     primeiro_chunk = True
@@ -279,6 +515,11 @@ colNotasCAT = ['NU_NOTA_MT_CAT', 'NU_NOTA_CN_CAT', 'NU_NOTA_CH_CAT', 'NU_NOTA_LC
 c = ['Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025']
 
 c2 = ['TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q007', 'Q008', 'Q012', 'Q015', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q023']
+
+colMicro = ['TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA', 'TP_NACIONALIDADE', 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 
+            'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA', 'Q001', 
+            'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 
+            'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025', 'RESULT_LC', 'RESULT_CN', 'RESULT_CH', 'RESULT_MT']
 # ==============================================================================================================
 # ==============================================================================================================
 # FILTRO
@@ -568,7 +809,7 @@ def resultadoDeACertosPorArea(df):
             for j in range(tamanho):
                 novas_colunas[f"RESULT_{area}_Q{inicio+j}"] = acertos[:, j]
 
-            novas_colunas[f"RESULT_{area}"] = acertos.sum(axis=1)
+            # novas_colunas[f"RESULT_{area}"] = acertos.sum(axis=1)
 
         novas_colunas = pd.DataFrame(novas_colunas, index=chunk.index)
         chunk = pd.concat([chunk, novas_colunas], axis=1)
@@ -597,67 +838,52 @@ def resultadoDeACertosPorArea(df):
 
 
 def categorizaNota(df):
-    primeiro_chunk = True
-    total_filtrado = 0
-
-    df_name = nome_base + '_DISC.csv'
+    df_name = nome_base + '_CAT.csv'
 
     if os.path.exists(df_name):
         os.remove(df_name)
 
-    for i, chunk in enumerate(df, start=1):
-        print(f"Processando chunk {i} com {len(chunk)} linhas")
+    colunas_notas = [
+        'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'NU_NOTA_REDACAO'
+    ]
 
-        colunas_notas = [
-            'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'NU_NOTA_REDACAO'
-        ]
+    categorias, limites = pd.qcut(
+        (
+            df[colunas_notas]
+            .mean(axis=1)
+            .clip(0, 1000)
+            .round(1)
+        ),
+        q=3,
+        labels=["C", "B", "A"],
+        duplicates="drop",
+        retbins=True
+    )
 
-        chunk['MEDIA_GERAL_CAT'] = pd.cut(
-            chunk[colunas_notas].mean(axis=1).clip(0, 1000),
-            bins=[0, 500, 600, 1000],
-            labels=['C', 'B', 'A'],
-            include_lowest=True
-        )
+    print("Limites dos quantis:")
+    print(limites)
 
-        # for col in colunas_notas:
-        #     if col in chunk.columns:
-        #         chunk[col + '_CAT'] = pd.cut(
-        #             chunk[col].clip(0, 1000),
-        #             bins=[0, 500, 600, 1000],
-        #             labels=['C', 'B', 'A'],
-        #             include_lowest=True
-        #         )
+    df["MEDIA_GERAL_CAT"] = categorias
 
-        # colunas_resultado = [
-        #     'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT'
-        # ]
+    df = df.drop(columns=colunas_notas)
 
-        # for col in colunas_resultado:
-        #     if col in chunk.columns:
-        #         chunk[col + '_CAT'] = pd.cut(
-        #             chunk[col].clip(0, 45),
-        #             bins=[0, 9, 18, 27, 36, 45],
-        #             labels=['E', 'D', 'C', 'B', 'A'],
-        #             include_lowest=True
-        #         )
-
-        total_filtrado += len(chunk)
-
-        chunk.to_csv(
-            df_name,
-            mode='a',
-            header=primeiro_chunk,
-            sep=';',
-            index=False,
-            encoding='latin1'
-        )
-
-        primeiro_chunk = False
-
-    print("Total filtrado:", total_filtrado)
+    df.to_csv(
+        df_name,
+        index=False,
+        sep=';',
+        encoding='latin1'
+    )
 
 
 # ==============================================================================================================
+
+# Colunas para serem retiradas para a anláse
+
+colunasApenasQuestoes = [
+    'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 'SG_UF_PROVA', 'NU_NOTA_CN', 
+    'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'TP_LINGUA', 'NU_NOTA_REDACAO', 'Q001', 'Q002', 
+    'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 
+    'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025']
 
 # Colunas para serem retiradas no processo
 colunasIrrelevantes = [
@@ -677,12 +903,14 @@ colunasIrrelevantes = [
     # Treineiro filtrado e retirado
     'IN_TREINEIRO',
     # Outras colunas irrelevantes para a mineração
-    'NU_INSCRICAO', 'NU_ANO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA'
+    'NU_INSCRICAO', 'NU_ANO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',
+    # Não contém valores siginificativamente diferentes ... adicionar na metodologia!!
+    'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE', 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU'
 ]
 
 # ==============================================================================================================
 # Abertura da base
-nome_base = 'M_F_CR_RD'
+nome_base = 'M_F_MAP_A_CR_KMB3'
 
 df = pd.read_csv(
     nome_base+'.csv',
@@ -690,6 +918,10 @@ df = pd.read_csv(
     sep=';',
     chunksize=600000
 )
+
+# print(df.columns.to_list())
+# for col in df.columns:
+#     print(f"'{col}'")
 # ==============================================================================================================
 # ETAPAS DA PREPARAÇÃO DA BASE PARA CLUSTERIZAÇÃO E MINERAÇÃO DE REGRAS DE ASSOCIAÇÃO
 # ==============================================================================================================
@@ -698,14 +930,14 @@ df = pd.read_csv(
 # 1.1 - Retirar registros irrelevantes
 # filtraTodosParametros(df)
 
-# 1.2 - Retirar atributos irrelevantes 
+# 1.2 - Retirar atributos irrelevantes (so aplicar nessa etapa se nao for usar as questoes da prova)
 # removeColunas(df, colunasIrrelevantes)
 
 # 2 - Reduzir a dimensionalidade de algumas questões
 
 # reduzDimencionalidade(df)
 
-# removeColunas(df, c2)
+removeColunas(df, colunasApenasQuestoes)
 
 
 # 3 - Mapear as provas para a prova azul
@@ -716,6 +948,21 @@ df = pd.read_csv(
 
 # resultadoDeACertosPorArea(df)
 
-# 5 - Categorizar notas
+# removeColunas(df, colunasIrrelevantes)
+
+# 5 - Categorizar notas para usar no fp-growth (usar sem chunk)
 
 # categorizaNota(df)
+
+# opcional -> renomear valores de atributos para mostrar nos graficos da clusterização
+
+# renomeiaValoresAtributos(df)
+
+colEntropia = [
+    # 'Q017', 'Q012', 'Q015', 'Q007', 'Q025', 'Q011', 'Q014', 'Q016', 'Q023'
+    'MaqLavLouca', 'Geladeira', 'MaqSecRoupa', 'EmpDom', 'Internet', 'Moto', 'MaqLavRoupa', 'MicroOndas', 'TelFixo'
+]
+
+# removeColunas(df, colEntropia)
+
+# reonomeiaColunas(df)

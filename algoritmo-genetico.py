@@ -8,7 +8,7 @@ import numpy as np
 import pygad
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import RobustScaler, StandardScaler
+from sklearn.preprocessing import RobustScaler, StandardScaler, QuantileTransformer
 
 # ==============================================================
 # 1. CARREGAMENTO DA BASE
@@ -37,11 +37,11 @@ COLUNAS_NUMERICAS = [
 # Colunas categóricas (serão tratadas com One-Hot Encoding)
 COLUNAS_CATEGORICAS = [
     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006',
-    'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'SG_UF_PROVA', 'TP_LINGUA', 
+    'TP_ST_CONCLUSAO', 'SG_UF_PROVA', 'TP_LINGUA', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
     'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 
     'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
 ]
-
+# 
 # ==============================================================
 # 3. PRÉ-PROCESSAMENTO
 # ==============================================================
@@ -70,7 +70,7 @@ print(f"  - Geradas pelo OHE    : {len(ALL_FEATURE_NAMES) - len(COLUNAS_NUMERICA
 
 # --- 3.3 Normalização (StandardScaler apenas nas numéricas) ---
 # As colunas OHE já são binárias (0/1), não precisam de escala
-scaler = StandardScaler()
+scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
 df_encoded[COLUNAS_NUMERICAS] = scaler.fit_transform(df_encoded[COLUNAS_NUMERICAS])
 
 X_scaled = df_encoded.values
@@ -80,7 +80,10 @@ NUM_FEATURES = X_scaled.shape[1]
 # 4. PARÂMETROS DO K-MEANS
 # ==============================================================
 
-N_CLUSTERS = 2  # Ajuste conforme sua análise (ex: cotistas, não-cotistas, etc.)
+N_CLUSTERS = 3  # Ajuste conforme sua análise (ex: cotistas, não-cotistas, etc.)
+
+ALPHA = 0.05          # 3% de penalidade por atributo normalizado
+LIMITE_MINIMO = 5
 
 # ==============================================================
 # 5. FUNÇÃO DE FITNESS
@@ -96,7 +99,7 @@ def fitness_func(ga_instance, solution, solution_idx):
     selected_indices = np.where(solution > 0.5)[0]
 
     # Precisa de ao menos 2 features para clustering fazer sentido
-    if len(selected_indices) < 2:
+    if len(selected_indices) < LIMITE_MINIMO:
         return 0.0
 
     X_subset = X_scaled[:, selected_indices]
@@ -107,6 +110,14 @@ def fitness_func(ga_instance, solution, solution_idx):
 
         # Silhouette Score: varia de -1 a 1 (quanto maior, melhor)
         score = silhouette_score(X_subset, labels, sample_size=10000, random_state=42)
+        
+        # Penalidade relativa — só ativa acima do mínimo aceitável
+        # excesso = max(0, len(selected_indices) - LIMITE_MINIMO)
+        # penalidade = ALPHA * (excesso / NUM_FEATURES)
+
+        # fitness = score * (1 - penalidade)
+        
+        # return float(fitness)
         return float(score)
     except Exception:
         return 0.0
@@ -124,7 +135,7 @@ ga_instance = pygad.GA(
 
     # --- População e gerações ---
     num_generations=100,               # Número de gerações
-    sol_per_pop=30,                   # Tamanho da população
+    sol_per_pop=50,                   # Tamanho da população
 
     # --- Seleção ---
     num_parents_mating=10,            # Pais selecionados por geração
