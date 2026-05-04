@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from collections import Counter
 import os
 
-nome_base = 'M_TESTE_KMB2'
+nome_base = 'BASE_C2'
 
 df = pd.read_csv(
     nome_base+'.csv',
@@ -85,7 +85,7 @@ def distribuicao_categoria(df, coluna):
     plt.tight_layout()
     plt.show()
 
-colunaCat = 'Q020'
+colunaCat = 'NU_NOTA_MAT'
 
 # distribuicao_categoria(df, colunaCat)
 
@@ -139,4 +139,4 @@ notas = [
     'NU_NOTA_REDACAO'
 ]
 
-# mostraGraficos(df, notas)
+mostraGraficos(df, notas)

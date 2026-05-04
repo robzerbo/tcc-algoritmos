@@ -242,7 +242,7 @@ def reonomeiaColunas(df):
     )
 
 
-def reduzDimencionalidade(df):
+def reduzDimencionalidadeChunk(df):
     primeiro_chunk = True
     total_registros = 0
 
@@ -403,7 +403,126 @@ def reduzDimencionalidade(df):
 
     print("Total de registros transformados:", total_registros)
 
-def removeColunas(df, colunas):
+def reduzDimencionalidade(df):
+
+    print("Iniciando Redução de dimensionalidade...")
+    
+    df = df.copy()
+    
+    # TP_FAIXA_ETARIA
+    mapTP_FAIXA_ETARIA = {
+        1 : 1,
+        2 : 2,
+        3 : 3,
+        4 : 4,
+        5 : 5,
+        6 : 6,
+        7 : 6,
+        8 : 6,
+        9 : 7,
+        10 : 7,
+        11 : 7,
+        12 : 8,
+        13 : 8,
+        14 : 8,
+        15 : 8,
+        16 : 8,
+        17 : 8,
+        18 : 8,
+        19 : 8,
+        20 : 8
+    }
+    
+    df['TP_FAIXA_ETARIA'] = df['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
+    
+    # Q005: Quantidade de moradores da residência
+    mapQ005 = {
+        1 : 'A',
+        2 : 'B',
+        3 : 'B',
+        4 : 'C',
+        5 : 'C',
+        6 : 'D',
+        7 : 'D',
+        8 : 'E',
+        9 : 'E',
+        10 : 'E',
+        11 : 'E',
+        12 : 'E',
+        13 : 'E',
+        14 : 'E',
+        15 : 'E',
+        16 : 'E',
+        17 : 'E',
+        18 : 'E',
+        19 : 'E',
+        20 : 'E'
+    }
+    
+    df['Q005'] = df['Q005'].map(mapQ005)
+    
+    # Q006: Renda familiar (Mudei pra ficar de acordo com o IBGE)
+    mapQ006 = {
+        'A' : 0,
+        'B' : 0,
+        'C' : 1,
+        'D' : 1,
+        'E' : 1,
+        'F' : 1,
+        'G' : 2,
+        'H' : 2,
+        'I' : 3,
+        'J' : 3,
+        'K' : 3,
+        'L' : 3,
+        'M' : 3,
+        'N' : 3,
+        'O' : 3,
+        'P' : 4,
+        'Q' : 4
+    }
+    
+    df['Q006'] = df['Q006'].map(mapQ006)
+
+    # SG_UF_PROVA: estado -> região
+    mapSG_UF_PROVA = {
+        'AC': 'N',
+        'AP': 'N',
+        'AM': 'N',
+        'PA': 'N',
+        'RO': 'N',
+        'RR': 'N',
+        'TO': 'N',
+        'AL': 'ND',
+        'BA': 'ND',
+        'CE': 'ND',
+        'MA': 'ND',
+        'PB': 'ND',
+        'PE': 'ND',
+        'PI': 'ND',
+        'RN': 'ND',
+        'SE': 'ND',
+        'DF': 'CO',
+        'GO': 'CO',
+        'MT': 'CO',
+        'MS': 'CO',
+        'ES': 'SD',
+        'MG': 'SD',
+        'RJ': 'SD',
+        'SP': 'SD',
+        'PR': 'S',
+        'RS': 'S',
+        'SC': 'S'
+    }
+
+    df['SG_UF_PROVA'] = df['SG_UF_PROVA'].map(mapSG_UF_PROVA)
+
+    print("Redução de Dimensionalidade concluída!")
+    
+    return df
+
+
+def removeColunasChunk(df, colunas):
     primeiro_chunk = True
 
     df_name = nome_base+'_CR.csv'
@@ -428,6 +547,16 @@ def removeColunas(df, colunas):
         primeiro_chunk = False
 
     print("Concluído")
+
+def removeColunas(df, colunas):
+
+    print("Iniciando Remoção de colunas...")
+
+    df_reduzido = df.drop(columns=colunas)
+
+    print("Remoção de colunas concluída!")
+
+    return df_reduzido
 
 
 col = ['CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA', 
@@ -525,7 +654,7 @@ colMicro = ['TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA', 'TP_
 # FILTRO
 
 
-def filtraTodosParametros(df):
+def filtraTodosParametrosChunk(df):
     primeiro_chunk = True
     total_filtrado = 0
 
@@ -579,6 +708,43 @@ def filtraTodosParametros(df):
         primeiro_chunk = False
 
     print("Total filtrado:", total_filtrado)
+
+def filtraTodosParametros(df):
+
+    CO_CN_AP1 = [1221, 1222, 1223, 1224]
+    CO_CH_AP1 = [1191, 1192, 1193, 1194]
+    CO_LC_AP1 = [1201, 1202, 1203, 1204]
+    CO_MT_AP1 = [1211, 1212, 1213, 1214]
+
+    print("Iniciando Filtragem...")
+    
+    df_filtrado = df[
+        # presença nos dois dias
+        (df['TP_PRESENCA_CN'] == 1) &
+        (df['TP_PRESENCA_CH'] == 1) &
+        (df['TP_PRESENCA_LC'] == 1) &
+        (df['TP_PRESENCA_MT'] == 1) &
+        # primeira aplicação da prova e prova laranja e verde retirada
+        (df['CO_PROVA_CN'].isin(CO_CN_AP1)) &
+        (df['CO_PROVA_CH'].isin(CO_CH_AP1)) &
+        (df['CO_PROVA_LC'].isin(CO_LC_AP1)) &
+        (df['CO_PROVA_MT'].isin(CO_MT_AP1)) &
+        # não treineiro
+        (df['IN_TREINEIRO'] == 0) &
+        # redação válida
+        (df['TP_STATUS_REDACAO'] == 1.0) &
+        # nota > 0
+        (df['NU_NOTA_CN'] > 0.0) &
+        (df['NU_NOTA_CH'] > 0.0) &
+        (df['NU_NOTA_LC'] > 0.0) &
+        (df['NU_NOTA_MT'] > 0.0) &
+        (df['NU_NOTA_REDACAO'] > 0.0) &
+        (df['TP_ESCOLA'] > 1)
+    ]
+
+    print("Filtragem concluída!")
+
+    return df_filtrado
 
 
 # ==============================================================================================================
@@ -646,7 +812,7 @@ def aplicarNormalizacao(chunk, mapas_ingles, mapas_espanhol, colRespostas, colGa
     return chunk
 
 
-def mapeiaRespostasGabarito(df):
+def mapeiaRespostasGabaritoChunk(df):
     primeiro_chunk = True
     total_mapeado = 0
 
@@ -749,13 +915,104 @@ def mapeiaRespostasGabarito(df):
     print("Mapeamento concluído!")
     print("Total Mapeado:", total_mapeado)
 
+def mapeiaRespostasGabarito(df):
+
+    mapeamento_ingles = {
+        1201: list(range(1, 46)),  # Azul_LC
+        1202: [3, 2, 4, 5, 1, 43, 44, 45, 9, 10, 11, 35, 36, 33, 34, 37, 38, 39, 40, 41, 42, 6, 7, 8,
+               15, 16, 17, 18, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 29, 30, 31, 32, 26, 27, 28],  # Amarela_LC
+        1203: [3, 1, 2, 5, 4, 41, 42, 43, 38, 39, 40, 44, 45, 36, 37, 33, 34, 35, 30, 31, 32, 27, 28,
+               29, 23, 24, 25, 26, 20, 21, 22, 17, 18, 19, 13, 14, 15, 16, 9, 10, 11, 12, 6, 7, 8],  # Rosa_LC
+        1204: [4, 5, 1, 3, 2, 9, 10, 11, 43, 44, 45, 24, 25, 19, 20, 21, 22, 23, 12, 13, 14, 29, 30,
+               31, 39, 40, 41, 42, 26, 27, 28, 6, 7, 8, 15, 16, 17, 18, 35, 36, 37, 38, 32, 33, 34],  # Branca_LC
+        1191: list(range(46, 91)),  # Azul_CH
+        1192: [79, 80, 81, 82, 71, 72, 73, 74, 75, 76, 77, 78, 48, 49, 50, 51, 83, 84, 85, 86, 87, 88, 89,
+               90, 56, 57, 58, 52, 53, 54, 55, 67, 68, 69, 70, 59, 60, 61, 62, 63, 64, 65, 66, 46, 47],  # Amarela_CH
+        1193: [87, 88, 89, 90, 80, 81, 82, 83, 84, 46, 47, 48, 57, 58, 59, 60, 72, 73, 74, 75, 65, 66, 67,
+               68, 69, 70, 71, 53, 54, 55, 56, 49, 50, 51, 52, 61, 62, 63, 64, 76, 77, 78, 79, 85, 86],  # Branca_CH
+        1194: [54, 55, 56, 57, 61, 62, 63, 64, 65, 58, 59, 60, 87, 88, 89, 90, 50, 51, 52, 53, 46, 47, 48,
+               49, 80, 81, 82, 83, 84, 85, 86, 68, 69, 70, 71, 76, 77, 78, 79, 72, 73, 74, 75, 66, 67],  # Rosa_CH
+        1221: list(range(91, 136)),  # Azul_CN
+        1222: [123, 124, 125, 126, 127, 128, 103, 104, 105, 106, 107, 108, 109, 110, 111, 99, 100, 101, 102, 129, 91, 92,
+               93, 130, 131, 132, 133, 96, 97, 98, 94, 95, 134, 135, 120, 121, 122, 115, 116, 117, 118, 119, 112, 113, 114],  # Amarela_CN
+        1223: [130, 131, 132, 133, 134, 135, 126, 127, 128, 129, 121, 122, 123, 124, 125, 117, 118, 119, 120, 113, 114, 115,
+               116, 109, 110, 111, 112, 106, 107, 108, 104, 105, 102, 103, 99, 100, 101, 91, 92, 93, 94, 98, 95, 96, 97],  # Rosa_CN
+        1224: [100, 101, 102, 103, 104, 105, 119, 120, 121, 122, 131, 132, 133, 134, 135, 91, 92, 93, 94, 99, 123, 124, 125,
+               95, 96, 97, 98, 126, 127, 128, 129, 130, 117, 118, 106, 107, 108, 113, 114, 115, 116, 109, 110, 111, 112],  # Cinza_CN
+        1211: list(range(136, 181)),  # Azul_MT,
+        1212: [164, 165, 166, 144, 145, 149, 150, 151, 146, 147, 148, 136, 137, 138, 161, 162, 163, 173, 174, 175, 176, 154, 155,
+               156, 157, 170, 171, 172, 177, 178, 139, 140, 158, 159, 160, 141, 142, 143, 179, 180, 152, 153, 167, 168, 169],   # Amarela_MT
+        1213: [150, 151, 152, 171, 172, 165, 166, 167, 168, 169, 170, 175, 176, 177, 153, 154, 155, 140, 141, 142, 143, 159, 160,
+               161, 162, 144, 145, 146, 138, 139, 173, 174, 156, 157, 158, 178, 179, 180, 136, 137, 163, 164, 147, 148, 149],  # Rosa_MT
+        1214: [166, 167, 168, 161, 162, 156, 157, 158, 147, 148, 149, 150, 151, 152, 175, 176, 177, 136, 137, 138, 139, 171, 172,
+               173, 174, 140, 141, 142, 169, 170, 159, 160, 178, 179, 180, 153, 154, 155, 143, 144, 145, 146, 163, 164, 165],  # Cinza_MT
+    }
+
+    mapeamento_espanhol = {
+        1201: list(range(1, 46)),  # Azul_LC
+        1202: [5, 1, 4, 2, 3, 43, 44, 45, 9, 10, 11, 35, 36, 33, 34, 37, 38, 39, 40, 41, 42, 6, 7, 8,
+               15, 16, 17, 18, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 29, 30, 31, 32, 26, 27, 28],  # Amarela_LC
+        1203: [2, 4, 5, 1, 3, 41, 42, 43, 38, 39, 40, 44, 45, 36, 37, 33, 34, 35, 30, 31, 32, 27, 28,
+               29, 23, 24, 25, 26, 20, 21, 22, 17, 18, 19, 13, 14, 15, 16, 9, 10, 11, 12, 6, 7, 8],  # Rosa_LC
+        1204: [4, 5, 2, 3, 1, 9, 10, 11, 43, 44, 45, 24, 25, 19, 20, 21, 22, 23, 12, 13, 14, 29, 30,
+               31, 39, 40, 41, 42, 26, 27, 28, 6, 7, 8, 15, 16, 17, 18, 35, 36, 37, 38, 32, 33, 34],  # Branca_LC
+        1191: list(range(46, 91)),  # Azul_CH
+        1192: [79, 80, 81, 82, 71, 72, 73, 74, 75, 76, 77, 78, 48, 49, 50, 51, 83, 84, 85, 86, 87, 88, 89,
+               90, 56, 57, 58, 52, 53, 54, 55, 67, 68, 69, 70, 59, 60, 61, 62, 63, 64, 65, 66, 46, 47],  # Amarela_CH
+        1193: [87, 88, 89, 90, 80, 81, 82, 83, 84, 46, 47, 48, 57, 58, 59, 60, 72, 73, 74, 75, 65, 66, 67,
+               68, 69, 70, 71, 53, 54, 55, 56, 49, 50, 51, 52, 61, 62, 63, 64, 76, 77, 78, 79, 85, 86],  # Branca_CH
+        1194: [54, 55, 56, 57, 61, 62, 63, 64, 65, 58, 59, 60, 87, 88, 89, 90, 50, 51, 52, 53, 46, 47, 48,
+               49, 80, 81, 82, 83, 84, 85, 86, 68, 69, 70, 71, 76, 77, 78, 79, 72, 73, 74, 75, 66, 67],  # Rosa_CH
+        1221: list(range(91, 136)),  # Azul_CN
+        1222: [123, 124, 125, 126, 127, 128, 103, 104, 105, 106, 107, 108, 109, 110, 111, 99, 100, 101, 102, 129, 91, 92,
+               93, 130, 131, 132, 133, 96, 97, 98, 94, 95, 134, 135, 120, 121, 122, 115, 116, 117, 118, 119, 112, 113, 114],  # Amarela_CN
+        1223: [130, 131, 132, 133, 134, 135, 126, 127, 128, 129, 121, 122, 123, 124, 125, 117, 118, 119, 120, 113, 114, 115,
+               116, 109, 110, 111, 112, 106, 107, 108, 104, 105, 102, 103, 99, 100, 101, 91, 92, 93, 94, 98, 95, 96, 97],  # Rosa_CN
+        1224: [100, 101, 102, 103, 104, 105, 119, 120, 121, 122, 131, 132, 133, 134, 135, 91, 92, 93, 94, 99, 123, 124, 125,
+               95, 96, 97, 98, 126, 127, 128, 129, 130, 117, 118, 106, 107, 108, 113, 114, 115, 116, 109, 110, 111, 112],  # Cinza_CN
+        1211: list(range(136, 181)),  # Azul_MT,
+        1212: [164, 165, 166, 144, 145, 149, 150, 151, 146, 147, 148, 136, 137, 138, 161, 162, 163, 173, 174, 175, 176, 154, 155,
+               156, 157, 170, 171, 172, 177, 178, 139, 140, 158, 159, 160, 141, 142, 143, 179, 180, 152, 153, 167, 168, 169],   # Amarela_MT
+        1213: [150, 151, 152, 171, 172, 165, 166, 167, 168, 169, 170, 175, 176, 177, 153, 154, 155, 140, 141, 142, 143, 159, 160,
+               161, 162, 144, 145, 146, 138, 139, 173, 174, 156, 157, 158, 178, 179, 180, 136, 137, 163, 164, 147, 148, 149],  # Rosa_MT
+        1214: [166, 167, 168, 161, 162, 156, 157, 158, 147, 148, 149, 150, 151, 152, 175, 176, 177, 136, 137, 138, 139, 171, 172,
+               173, 174, 140, 141, 142, 169, 170, 159, 160, 178, 179, 180, 153, 154, 155, 143, 144, 145, 146, 163, 164, 165],  # Cinza_MT
+    }
+
+
+    print("Iniciando Mapeamento...")
+
+    df = aplicarNormalizacao(
+        df, mapeamento_ingles, mapeamento_espanhol,
+        'TX_RESPOSTAS_LC', 'TX_GABARITO_LC', 'CO_PROVA_LC', 1
+    )
+
+    df = aplicarNormalizacao(
+        df, mapeamento_ingles, mapeamento_espanhol,
+        'TX_RESPOSTAS_CH', 'TX_GABARITO_CH', 'CO_PROVA_CH', 46
+    )
+
+    df = aplicarNormalizacao(
+        df, mapeamento_ingles, mapeamento_espanhol,
+        'TX_RESPOSTAS_CN', 'TX_GABARITO_CN', 'CO_PROVA_CN', 91
+    )
+
+    df = aplicarNormalizacao(
+        df, mapeamento_ingles, mapeamento_espanhol,
+        'TX_RESPOSTAS_MT', 'TX_GABARITO_MT', 'CO_PROVA_MT', 136
+    )
+
+    print("Mapeamento concluído!")
+    print("Total Mapeado:", len(df))
+
+    return df
 
 # ==============================================================================================================
 # ==============================================================================================================
 # CALCULA ACERTO/ERROS E SOMA TUDO NO FINAL PARA CADA ÁREA
 
 
-def resultadoDeACertosPorArea(df):
+def resultadoDeACertosPorAreaChunk(df):
 
     primeiro_chunk = True
     total_processado = 0
@@ -807,7 +1064,7 @@ def resultadoDeACertosPorArea(df):
             acertos = (resp_matrix == gab_matrix).astype("int8")
 
             for j in range(tamanho):
-                novas_colunas[f"RESULT_{area}_Q{inicio+j}"] = acertos[:, j]
+                novas_colunas[f"P_Q{inicio+j}_{area}"] = acertos[:, j]
 
             # novas_colunas[f"RESULT_{area}"] = acertos.sum(axis=1)
 
@@ -829,6 +1086,58 @@ def resultadoDeACertosPorArea(df):
 
     print("Total processado: ", total_processado)
 
+def resultadoDeACertosPorArea(df):
+
+    print('Iniciando Calculo de acerto por questão...')
+
+    areas = ['LC', 'CH', 'CN', 'MT']
+    novas_colunas = {}
+
+    for area in areas:
+
+        resp_col = f'TX_RESPOSTAS_{area}'
+        gab_col = f'TX_GABARITO_{area}'
+
+        respostas = df[resp_col].astype(str).str.strip()
+        gabaritos = df[gab_col].astype(str).str.strip()
+
+        if area == 'LC':
+            inicio = 1
+            fim = 46
+
+        elif area == 'CH':
+            inicio = 46
+            fim = 91
+
+        elif area == 'CN':
+            inicio = 91
+            fim = 136
+
+        elif area == 'MT':
+            inicio = 136
+            fim = 181
+
+        tamanho = fim - inicio
+
+        resp_array = np.array(respostas.tolist(), dtype=f"<U{tamanho}")
+        gab_array = np.array(gabaritos.tolist(), dtype=f"<U{tamanho}")
+
+        resp_matrix = resp_array.view("U1").reshape(-1, tamanho)
+        gab_matrix = gab_array.view("U1").reshape(-1, tamanho)
+
+        acertos = (resp_matrix == gab_matrix).astype("int8")
+
+        for j in range(tamanho):
+            novas_colunas[f"P_Q{inicio+j}_{area}"] = acertos[:, j]
+
+    novas_colunas = pd.DataFrame(novas_colunas, index=df.index)
+    df = pd.concat([df, novas_colunas], axis=1)
+
+    print('Calculo de acerto por questão concluído!')
+
+    return df
+
+
 # ==============================================================================================================
 # ==============================================================================================================
 # CATEGORIZA NOTAS DAS PROVAS E DA REDAÇÃO
@@ -836,8 +1145,32 @@ def resultadoDeACertosPorArea(df):
 # 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT', 'NU_NOTA_COMP1', 'NU_NOTA_COMP2', 'NU_NOTA_COMP3', 'NU_NOTA_COMP4', 'NU_NOTA_COMP5', 'NU_NOTA_REDACAO'
 # 'RESULT_CN', 'RESULT_CH', 'RESULT_LC', 'RESULT_MT',
 
+def categorizaNota1(df, notas):
 
-def categorizaNota(df):
+    categorias, limites = pd.qcut(
+        (
+            df[notas]
+            .mean(axis=1)
+            .clip(0, 1000)
+            .round(1)
+        ),
+        q=3,
+        labels=["C", "B", "A"],
+        duplicates="drop",
+        retbins=True
+    )
+
+    print("Limites dos quantis:")
+    print(limites)
+
+    df["MEDIA_GERAL_CAT"] = categorias
+
+    df = df.drop(columns=notas)
+
+    return df
+
+
+def categorizaNota2(df):
     df_name = nome_base + '_CAT.csv'
 
     if os.path.exists(df_name):
@@ -892,10 +1225,6 @@ colunasIrrelevantes = [
     'TP_LOCALIZACAO_ESC', 'TP_SIT_FUNC_ESC',
     # Coluna de presença nas provas filtrada e retirada
     'TP_PRESENCA_CN', 'TP_PRESENCA_CH', 'TP_PRESENCA_LC', 'TP_PRESENCA_MT',
-    # Coluna de respostas, gabarito e código de prova retiradas apos mapeamento e descoberta de acertos/erros
-    'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
-    'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
-    'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
     # Coluna status redação filtrada e retirada
     'TP_STATUS_REDACAO',
     # Colunas de notas nas competências da redação
@@ -904,55 +1233,55 @@ colunasIrrelevantes = [
     'IN_TREINEIRO',
     # Outras colunas irrelevantes para a mineração
     'NU_INSCRICAO', 'NU_ANO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',
-    # Não contém valores siginificativamente diferentes ... adicionar na metodologia!!
-    'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE', 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU'
+]
+
+colunasMapeamento = [
+    # Coluna de respostas, gabarito e código de prova retiradas apos mapeamento e descoberta de acertos/erros
+    'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
+    'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
+    'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
 ]
 
 # ==============================================================================================================
 # Abertura da base
-nome_base = 'M_F_MAP_A_CR_KMB3'
+nome_base = 'M_FILTRADO_KMB2'
 
 df = pd.read_csv(
     nome_base+'.csv',
     encoding='latin1',
     sep=';',
-    chunksize=600000
+    # chunksize=600000
 )
 
 # print(df.columns.to_list())
-# for col in df.columns:
-#     print(f"'{col}'")
 # ==============================================================================================================
 # ETAPAS DA PREPARAÇÃO DA BASE PARA CLUSTERIZAÇÃO E MINERAÇÃO DE REGRAS DE ASSOCIAÇÃO
+# OBS: A CADA ETAPA, ALTERE O NOME DA BASE CARREGADA DE ACORDO COM A NOVA BASE SALVA
 # ==============================================================================================================
 # 1 - Filtrar a base retirando registros e atributos que não serão úteis
 
 # 1.1 - Retirar registros irrelevantes
-# filtraTodosParametros(df)
+# filtraTodosParametrosChunk(df)
 
-# 1.2 - Retirar atributos irrelevantes (so aplicar nessa etapa se nao for usar as questoes da prova)
-# removeColunas(df, colunasIrrelevantes)
+# 1.2 - Retirar atributos irrelevantes
+# removeColunasChunk(df, colunasIrrelevantes)
 
 # 2 - Reduzir a dimensionalidade de algumas questões
-
-# reduzDimencionalidade(df)
-
-removeColunas(df, colunasApenasQuestoes)
-
+# reduzDimencionalidadeChunk(df)
 
 # 3 - Mapear as provas para a prova azul
+# mapeiaRespostasGabaritoChunk(df)
 
-# mapeiaRespostasGabarito(df)
+# 4.1 - Derivar acerto por questao e área
+# resultadoDeACertosPorAreaChunk(df)
 
-# 4 - Derivar acerto por questao e área
+# 4.2 - Remove as colunas usadas no mapeamento
+# removeColunasChunk(df, colunasMapeamento)
 
-# resultadoDeACertosPorArea(df)
+# ==============================================================================================================
 
-# removeColunas(df, colunasIrrelevantes)
-
-# 5 - Categorizar notas para usar no fp-growth (usar sem chunk)
-
-# categorizaNota(df)
+# 5 - Categoriza notas para usar no fp-growth e remove as notas das 5 areas (usar sem chunk)
+categorizaNota2(df)
 
 # opcional -> renomear valores de atributos para mostrar nos graficos da clusterização
 
@@ -963,6 +1292,10 @@ colEntropia = [
     'MaqLavLouca', 'Geladeira', 'MaqSecRoupa', 'EmpDom', 'Internet', 'Moto', 'MaqLavRoupa', 'MicroOndas', 'TelFixo'
 ]
 
-# removeColunas(df, colEntropia)
+colEntropiaC0 = [
+    'TP_ANO_CONCLUIU', 'TP_ST_CONCLUSAO', 'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q015', 'Q025', 'Q011', 'Q014', 'Q023', 'Q016', 'TP_FAIXA_ETARIA'
+]
+
+# removeColunasChunk(df, colEntropiaC0)
 
 # reonomeiaColunas(df)

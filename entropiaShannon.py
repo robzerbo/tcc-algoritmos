@@ -5,7 +5,7 @@ import numpy as np
 # CONFIGURAÇÃO
 # ==========================================
 
-BASE = "M_F_CR_RD_KMB3_CAT_RENOMEADO_frequencias"
+BASE = "BASE_C2_DP_F"
 
 # ==========================================
 # LEITURA DOS DADOS

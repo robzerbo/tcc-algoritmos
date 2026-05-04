@@ -3,45 +3,39 @@ from mlxtend.frequent_patterns import fpgrowth, association_rules
 from mlxtend.preprocessing import TransactionEncoder 
 import gc 
 
-# ========================= # CONFIGURAÇÕES # ========================= 
+# ========================= 
+# CONFIGURAÇÕES 
+# ========================= 
 
-ARQUIVO = "BASE_180Q_C0" 
-SUPPORT = 0.6
+ARQUIVO = "BASE_C0_DP_CR" 
+SUPPORT = 0.1
 CONFIDENCE = 0.7 
-LIFT = 1.0
+LIFT = 1.2
 
-# ========================= # 1. LEITURA # ========================= 
+# ========================= 
+# 1. LEITURA 
+# ========================= 
 
 df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1') 
-# df = pd.read_parquet(ARQUIVO) 
 
 print("Dados carregados:", df.shape) 
 print("---") 
 
-# ========================= # 2. SELECIONAR COLUNAS CATEGÓRICAS # ========================= 
+# =========================
+# 2. SELECIONAR COLUNAS CATEGÓRICAS 
+# ========================= 
 
-# def getClusterData(df, nCluster): 
-#     if 'cluster' in df.columns: 
-#         df_cluster = df[df['cluster'] == nCluster].copy() 
-#         df_cluster.drop(columns=['cluster'], inplace=True) 
-#         print(f"Trabalhando com apenas o Cluster {nCluster}...") 
-#         print(f"Cluster {nCluster}: {len(df_cluster)} registros") 
-#         return df_cluster 
-
-# df_cluster = getClusterData(df, 0) 
-
-# del df 
-# gc.collect() 
 
 colunas_cat = df.columns.tolist() 
 
 print("Total de colunas categóricas:", len(colunas_cat)) 
 
-# ========================= # 3. TRANSFORMAR EM ITENS (col=valor) # ========================= 
+# ========================= 
+# 3. TRANSFORMAR EM ITENS (col=valor) 
+# ========================= 
 
 transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
 
-# df_items = df_cluster
 
 # for col in df_items.columns:
 #     df_items[col] = col + "=" + df_items[col].astype(str)
@@ -51,10 +45,11 @@ transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in
 print("Transformação em itens concluída") 
 print("---") 
 del df 
-# del df_items
 gc.collect() 
 
-# ========================= # 4.1 ONE-HOT ENCODING # ========================= 
+# ========================= 
+# 4.1 ONE-HOT ENCODING 
+# ========================= 
 
 te = TransactionEncoder() 
 
@@ -64,7 +59,6 @@ te = TransactionEncoder()
 te_array = te.fit(transactions).transform(transactions, sparse=True) 
 df_encoded = pd.DataFrame.sparse.from_spmatrix(te_array, columns=te.columns_) 
 
-# reduzir memória 
 df_encoded = df_encoded.astype('bool') 
 
 del transactions 
@@ -73,7 +67,10 @@ gc.collect()
 
 print("One-hot concluído:", df_encoded.shape) 
 print("---") 
-# ========================= # 4.2 RETIRADA DE COLUNAS ABAIXO DO SUPORTE MÍNIMO # ========================= 
+
+# ========================= 
+# 4.2 RETIRADA DE COLUNAS ABAIXO DO SUPORTE MÍNIMO 
+# ========================= 
 
 print("Retirando colunas que não atinjam o support mínimo...") 
 
@@ -81,10 +78,7 @@ total_linhas = len(df_encoded)
 print("Quantidade de registros: "+ str(total_linhas)) 
 print("Quantidade de colunas pré retirada: "+str(df_encoded.shape[1])) 
 
-# cálculo vetorizado (mais eficiente) 
 suportes = df_encoded.sum() / total_linhas 
-
-# filtra colunas válidas 
 
 colunas_validas = suportes[suportes >= SUPPORT].index 
 df_filtrado = df_encoded[colunas_validas] 
@@ -96,11 +90,13 @@ print("---")
 del df_encoded 
 gc.collect() 
 
-# ========================= # 5. FP-GROWTH # ========================= 
+# ========================= 
+# 5. FP-GROWTH 
+# ========================= 
 
 print("Rodando FP-Growth...") 
 
-frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True , max_len=2) 
+frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True) 
 
 print("Itemsets encontrados:", len(frequent_items)) 
 print("---") 
@@ -108,12 +104,16 @@ print("---")
 del df_filtrado 
 gc.collect() 
 
-# ========================= # 6. GERAR REGRAS # ========================= 
+# ========================= 
+# 6. GERAR REGRAS 
+# ========================= 
 
 rules = association_rules( frequent_items, metric="confidence", min_threshold=CONFIDENCE ) 
 print("Regras geradas:", len(rules)) 
 
-# ========================= # 7. FILTRAR MELHORES REGRAS # ========================= 
+# ========================= 
+# 7. FILTRAR MELHORES REGRAS 
+# ========================= 
 
 rules = rules[ (rules['lift'] > LIFT) & (rules['confidence'] > CONFIDENCE) ] 
 

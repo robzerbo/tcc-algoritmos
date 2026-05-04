@@ -13,7 +13,7 @@ sns.set(font_scale=1.1)
 # LEITURA
 # ==========================================
 
-BASE = "M_F_CR_RD_KMB3_CAT_RENOM"
+BASE = 'M_FILTRADO_KMB2_CAT'
 
 df = pd.read_csv(
     BASE + ".csv",
@@ -23,6 +23,7 @@ df = pd.read_csv(
 
 atributos = [
     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA',
+    'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE',
     'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA', 'MEDIA_GERAL_CAT', 
     'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 
     'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016',  
@@ -74,34 +75,66 @@ mapAtributos = {
 # HEATMAP POR ATRIBUTO
 # ==========================================
 
-for atributo in atributos:
+def heatmapAtributosPorCluster(df, atributos, mapAtributos): 
+    for atributo in atributos:
 
-    # tabela percentual dentro de cada cluster
-    tabela = pd.crosstab(
-        df[atributo],
-        df["CLUSTER"],
-        normalize="columns"
-    ) * 100
+        # tabela percentual dentro de cada cluster
+        tabela = pd.crosstab(
+            df[atributo],
+            df["CLUSTER"],
+            normalize="columns"
+        ) * 100
 
-    # ordena categorias para melhor visualização
-    tabela = tabela.sort_index(axis=1)
+        # ordena categorias para melhor visualização
+        tabela = tabela.sort_index(axis=1)
 
-    # cria nova figura
-    plt.figure(figsize=(10, 6))
+        # cria nova figura
+        plt.figure(figsize=(10, 6))
 
-    sns.heatmap(
-        tabela,
-        annot=True,
-        fmt=".1f",
-        cmap="Blues",
-        linewidths=0.5,
-        cbar_kws={"label": "Percentual (%)"}
+        sns.heatmap(
+            tabela,
+            annot=True,
+            fmt=".1f",
+            cmap="Blues",
+            linewidths=0.5,
+            cbar_kws={"label": "Percentual (%)"}
+        )
+
+        plt.title(f"{atributo} - {mapAtributos[atributo]} por Cluster")
+        plt.ylabel("Categoria")
+        plt.xlabel("Cluster")
+
+        plt.yticks(rotation=0)
+        plt.tight_layout()
+        plt.show()
+
+heatmapAtributosPorCluster(df, atributos, mapAtributos)
+
+def frequenciaAtributosBaseCompleta(df, atributos):
+    tabelas = []
+    
+    for atributo in atributos:
+
+        tabela = pd.crosstab(
+            df[atributo],
+            columns="Total",
+            normalize="columns"
+        ) * 100
+
+        tabela["ATRIBUTO"] = atributo
+        tabela = tabela.reset_index()  
+
+        tabela = tabela.rename(columns={atributo: "CATEGORIA"})  
+        tabelas.append(tabela)
+    
+    resultado = pd.concat(tabelas)
+
+    resultado = resultado[["ATRIBUTO", "CATEGORIA", "Total"]]
+    
+    resultado.to_csv(
+        BASE+"_tabela_percentual.csv",
+        sep=";",          
+        encoding="latin1"
     )
 
-    plt.title(f"{atributo} - {mapAtributos[atributo]} por Cluster")
-    plt.ylabel("Categoria")
-    plt.xlabel("Cluster")
-
-    plt.yticks(rotation=0)
-    plt.tight_layout()
-    plt.show()
+# frequenciaAtributosBaseCompleta(df, atributos)

@@ -12,7 +12,7 @@ from sklearn.metrics import (
     calinski_harabasz_score
 )
 
-BASE = 'M_F_MAP_A_CR'
+BASE = 'M_FILTRADO'
 
 df = pd.read_csv(
     BASE+".csv", 
@@ -29,68 +29,37 @@ colNumericas = [
 ]
 
 # colCategoricas = [
-#     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006',
-#     'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'SG_UF_PROVA', 
-#     'TP_LINGUA', 
-#     # 'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 
-#     # 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
+#     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 
+#     # 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
+#     'SG_UF_PROVA', 'TP_LINGUA', 
+#     'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 
+#     'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
+#     'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
 # ]
 
-# colCategoricas = ['TP_COR_RACA', 'TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006']
-
-# colCategoricas = [
-#     'TP_FAIXA_ETARIA', 'TP_COR_RACA', 'TP_ESCOLA', 'Q001', 'Q002', 'Q004', 'Q005', 'Q006',
-#     'TP_ST_CONCLUSAO', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',  
-#     'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q019', 
-#     'Q023'
-# ]
-
-# colCatOrd = [
-#     'TP_FAIXA_ETARIA', 'TP_COR_RACA',  'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006',
-#     'TP_ST_CONCLUSAO', 'Q009', 'Q011', 'Q013', 'Q014', 'Q022', 'Q024', 'Q025'
-# ]
-
-# colCatNom = [
-#     'TP_SEXO', 'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA',
-# ]
 
 def kMeansTestMetrics(df, colNumericas):
     
-    # df_sample = df.sample(n=100000, random_state=42)
+    df_sample = df.sample(n=100000, random_state=42)
 
-    df = df.dropna(subset=colNumericas)
-    X = df[colNumericas]
+    # df = df.dropna(subset=colNumericas)
+    # X = df[colNumericas]
     
-    # df_sample = df_sample.dropna(subset=colNumericas + colCategoricas)
-    # X = df_sample[colNumericas + colCategoricas]
+    df_sample = df_sample.dropna(subset=colNumericas)
+    X = df_sample[colNumericas]
 
-    # versao com colunas numericas apenas
-    scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
+    # APENAS NOTAS
+    scaler = QuantileTransformer(output_distribution='uniform', random_state=42, )
     X_scaled = scaler.fit_transform(X)
 
-    # pipeline = Pipeline([
-    #     ("robust", RobustScaler()),
-    #     ("minmax", MinMaxScaler())
-    # ])
-
-    # X_scaled = pipeline.fit_transform(X)
-
-    # pipe_ordinal = Pipeline([
-    #     ('ord', OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1)),
-    #     ('scaler', StandardScaler())
-    # ])
-
-
-    # # versao com colunas categoricas
+    # NOTAS + CATEGORICAS
     # preprocessor = ColumnTransformer(
     #     transformers=[
-    #         ('num', MinMaxScaler(), colNumericas),
-    #         # ('ord', pipe_ordinal, colCatOrd),
+    #         ('num', QuantileTransformer(output_distribution='uniform', random_state=42), colNumericas),
     #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
     #     ]
     # )
-
-    # X_processed = preprocessor.fit_transform(X)
+    # X_scaled = preprocessor.fit_transform(X)
 
     inertia = []
     silhouette = []
@@ -156,8 +125,20 @@ def kMeansBestK(df, colNumericas):
 
     X = df_model[colNumericas]
 
+    # df = df.dropna(subset=colNumericas + colCategoricas)
+    # X = df[colNumericas + colCategoricas]
+
     scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
     X_scaled = scaler.fit_transform(X)
+
+    # preprocessor = ColumnTransformer(
+    #     transformers=[
+    #         ('num', QuantileTransformer(output_distribution='uniform', random_state=42), colNumericas),
+    #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
+    #     ]
+    # )
+
+    # X_processed = preprocessor.fit_transform(X)
 
     best_k = 3
 
@@ -233,3 +214,22 @@ def kMeansBestK(df, colNumericas):
     plt.show()
 
 kMeansBestK(df, colNumericas)
+
+def kMeans(df, k, colNumericas):
+
+    df_model = df.dropna(subset=colNumericas).copy()
+
+    X = df_model[colNumericas]
+
+    scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
+    X_scaled = scaler.fit_transform(X)
+
+    kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000)
+    df_model['CLUSTER'] = kmeans.fit_predict(X_scaled)
+
+    df['CLUSTER'] = None
+    df.loc[df_model.index, 'CLUSTER'] = df_model['CLUSTER']
+
+    return df
+
+    
