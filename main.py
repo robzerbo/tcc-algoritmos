@@ -1,15 +1,25 @@
 import pandas as pd
-import filtragem
-import kMeans
-import distribuicaoPorCluster
+from filtragem import filtraTodosParametros, removeColunas, reduzDimencionalidade, mapeiaRespostasGabarito, resultadoDeACertosPorArea, removeColunas, categorizaNota1
+from kMeans import kMeans
+from distribuicaoPorCluster import separaClusters, divideBase, geraFrequenciaAtributos
+from entropiaShannon import entropiaShannonPorAtributo
 
-BASE = 'M'
+BASE = 'M_FILTRADO'
 
-df = pd.read_csv(
-    BASE+'.csv',
-    encoding='latin1',
-    sep=';',
-)
+# df = pd.read_csv(
+#     BASE+'.csv',
+#     encoding='latin1',
+#     sep=';',
+# )
+
+def abreBase(nomeBase):
+    df = pd.read_csv(
+        nomeBase+'.csv',
+        encoding='latin1',
+        sep=';',
+    )
+    
+    return df
 
 
 def aplicarFiltragem(df):
@@ -28,7 +38,7 @@ def aplicarFiltragem(df):
         'IN_TREINEIRO',
         # Outras colunas irrelevantes para a mineração
         'NU_INSCRICAO', 'NU_ANO', 'CO_MUNICIPIO_PROVA', 'NO_MUNICIPIO_PROVA', 'CO_UF_PROVA',
-        # Foram retiradas pois após analise da filtragem, percebeu-se que existem apenas alunos que concluirão o Ensino médio em 2023.
+        # Foram retiradas pois após analise da filtragem, pois percebeu-se que existem apenas alunos que concluirão o Ensino médio em 2023.
         'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU'
     ]
 
@@ -42,22 +52,22 @@ def aplicarFiltragem(df):
     # 1 - Filtrar a base retirando registros e atributos que não serão úteis
 
     # 1.1 - Retirar registros irrelevantes
-    df = filtragem.filtraTodosParametros(df)
+    df = filtraTodosParametros(df)
 
     # 1.2 - Retirar atributos irrelevantes
-    df = filtragem.removeColunas(df, colunasIrrelevantes)
+    df = removeColunas(df, colunasIrrelevantes)
 
     # 2 - Reduzir a dimensionalidade de algumas questões
-    df = filtragem.reduzDimencionalidade(df)
+    df = reduzDimencionalidade(df)
 
     # 3 - Mapear as provas para a prova azul
-    df = filtragem.mapeiaRespostasGabarito(df)
+    df = mapeiaRespostasGabarito(df)
 
     # 4.1 - Derivar acerto por questao e área
-    df = filtragem.resultadoDeACertosPorArea(df)
+    df = resultadoDeACertosPorArea(df)
 
     # 4.2 - Remove as colunas usadas no mapeamento
-    df = filtragem.removeColunas(df, colunasMapeamento)
+    df = removeColunas(df, colunasMapeamento)
 
     df.to_csv(
         BASE+'_FILTRADO.csv',
@@ -70,19 +80,19 @@ def aplicarFiltragem(df):
 
 def aplicarAgrupamento(df):
     # ==============================================================================================================
-    # 5. Aplicação do algoritmo K-means com as notas das 5 avaliações
     colNumericas = [
         'NU_NOTA_MT', 'NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_REDACAO'
     ]
 
-    df = kMeans.kMeans(df, 3, colNumericas)
+    # 5. Aplicação do algoritmo K-means com as notas das 5 avaliações
+    df = kMeans(df, 3, colNumericas)
 
-    df = filtragem.categorizaNota1(df, colNumericas)
+    # 5.1 Calcula a média das notas, categoriza ela em 3 quantis de mesma quantidade e remove as notas numéricas usadas no Kmeans
+    df = categorizaNota1(df, colNumericas)
 
     # ==============================================================================================================
-
     # 6. Separa cada cluster em uma base para análise individual
-    distribuicaoPorCluster.separaClusters(df)
+    separaClusters(df)
 
     # 7. Separação de cada base em dados do participante (BASE_DP) e dados das questoes (BASE_Q)
 
@@ -121,11 +131,42 @@ def aplicarAgrupamento(df):
         sep=';',
     )
 
-    distribuicaoPorCluster.divideBase(df0, 'BASE_C0', colunasB1, colunasB2)
-    distribuicaoPorCluster.divideBase(df1, 'BASE_C1', colunasB1, colunasB2)
-    distribuicaoPorCluster.divideBase(df2, 'BASE_C2', colunasB1, colunasB2)
+    # divide a base de acordo com a quantidade de clusters para análise individual de regras de associação
+    divideBase(df0, 'BASE_C0', colunasB1, colunasB2)
+    divideBase(df1, 'BASE_C1', colunasB1, colunasB2)
+    divideBase(df2, 'BASE_C2', colunasB1, colunasB2)
+    # Separa a base completa para fazer análise de crammer's v
+    divideBase(df, 'BASE_COMPLETA', colunasB1 + ['CLUSTER'], colunasB2)
+
+def calculaEntrShannon():
+    
+    BASE0 = 'BASE_C0_DP'
+    df0 = abreBase(BASE0)
+
+    BASE1 = 'BASE_C1_DP'
+    df1 = abreBase(BASE1)
+
+    BASE2 = 'BASE_C2_DP'
+    df2 = abreBase(BASE2)
+
+    geraFrequenciaAtributos(df0, BASE0)
+    geraFrequenciaAtributos(df1, BASE1)
+    geraFrequenciaAtributos(df2, BASE2)
+
+    BASE0 = BASE0+'_F'
+    df0 = abreBase(BASE0)
+
+    BASE1 = BASE1+'_F'
+    df1 = abreBase(BASE1)
+
+    BASE2 = BASE2+'_F'
+    df2 = abreBase(BASE2)
+
+    entropiaShannonPorAtributo(df0, BASE0)
+    entropiaShannonPorAtributo(df0, BASE1)
+    entropiaShannonPorAtributo(df0, BASE2)
 
 
-
-df = aplicarFiltragem(df)
-aplicarAgrupamento(df)
+# df = aplicarFiltragem(df)
+# aplicarAgrupamento(df)
+calculaEntrShannon()

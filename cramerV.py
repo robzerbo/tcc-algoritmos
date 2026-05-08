@@ -4,6 +4,10 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from scipy.stats import chi2_contingency
 
+BASE = 'BASE_C2_DP'
+
+df = pd.read_csv(BASE+".csv", sep=";", encoding="latin1")
+
 def cramers_v(x, y):
     tabela = pd.crosstab(x, y)
     chi2 = chi2_contingency(tabela)[0]
@@ -21,12 +25,38 @@ def heatmap_categorico(df):
 
     matriz = matriz.astype(float)
 
-    plt.figure(figsize=(10, 8))
-    sns.heatmap(matriz, annot=True, cmap="viridis")
-    plt.title("Heatmap de Associação (Cramér's V)")
-    plt.show()
+    mask = np.triu(np.ones_like(matriz, dtype=bool), k=1)
 
-df = pd.read_csv("BASE_C0_DP.csv", sep=";", encoding="latin1")
+    fig, ax = plt.subplots(figsize=(16, 13))
+
+    sns.heatmap(
+        matriz,
+        mask=mask,
+        annot=True,
+        fmt=".2f",
+        cmap="YlOrRd",
+        vmin=0, vmax=1,
+        linewidths=0.5,
+        linecolor='white',
+        annot_kws={"size": 7},
+        square=True,
+        ax=ax,
+        cbar_kws={"shrink": 0.5}
+    )
+    ax.set_title("Heatmap de Associação (Cramér's V)", fontsize=16, pad=20)
+    ax.tick_params(axis='x', rotation=45, labelsize=9)
+    ax.tick_params(axis='y', rotation=0,  labelsize=9)
+    ax.set_xticklabels(
+        ax.get_xticklabels(),
+        rotation=45,
+        ha='right',
+        rotation_mode='anchor',
+        fontsize=9
+    )
+
+    plt.tight_layout()
+    plt.savefig(BASE+"_HeatmapCV.png", dpi=300, bbox_inches='tight')
+    plt.show()
 
 df["TP_FAIXA_ETARIA"] = df["TP_FAIXA_ETARIA"].map({
     1: "A",
@@ -43,7 +73,8 @@ df["TP_ESTADO_CIVIL"] = df["TP_ESTADO_CIVIL"].map({
     0: "A",
     1: "B", 
     2: "C", 
-    3: "D"
+    3: "D",
+    4: "E"
 })
 
 df["TP_COR_RACA"] = df["TP_COR_RACA"].map({
@@ -74,12 +105,18 @@ df["TP_LINGUA"] = df["TP_LINGUA"].map({
 })
 
 df["Q006"] = df["Q006"].map({
-    1: "A",
-    2: "B", 
-    3: "C", 
-    4: "D",
-    5: "E"
+    0: "A",
+    1: "B", 
+    2: "C", 
+    3: "D",
+    4: "E"
 })
+
+# df["CLUSTER"] = df["CLUSTER"].map({
+#     0: "A",
+#     1: "B", 
+#     2: "C"
+# })
 
 df_cat = df.select_dtypes(exclude="number")
 

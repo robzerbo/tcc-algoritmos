@@ -84,7 +84,7 @@ def normalizaRegra(row):
     return tuple(itens_lista)
 
 def filtraRegrasDuplicadas(df):
-    df_name = RA+'_Filtrada.csv'
+    df_name = RA+'_RR.csv'
     
     df["regraNormalizada"] = df.apply(normalizaRegra, axis=1)
 
@@ -93,27 +93,27 @@ def filtraRegrasDuplicadas(df):
         .drop_duplicates(subset="regraNormalizada", keep="first")
     )
 
-    df["itensSet"] = df["regraNormalizada"].apply(set)
+    # df["itensSet"] = df["regraNormalizada"].apply(set)
 
-    df = df.sort_values(by="itensSet", key=lambda x: x.apply(len), ascending=False)
+    # df = df.sort_values(by="itensSet", key=lambda x: x.apply(len), ascending=False)
 
-    regras_mantidas = []
-    indices_mantidos = []
+    # regras_mantidas = []
+    # indices_mantidos = []
 
-    for idx, row in df.iterrows():
-        conjunto_atual = row["itensSet"]
+    # for idx, row in df.iterrows():
+    #     conjunto_atual = row["itensSet"]
         
-        ehSubset = any(conjunto_atual.issubset(r) for r in regras_mantidas)
+    #     ehSubset = any(conjunto_atual.issubset(r) for r in regras_mantidas)
         
-        if not ehSubset:
-            regras_mantidas.append(conjunto_atual)
-            indices_mantidos.append(idx)
+    #     if not ehSubset:
+    #         regras_mantidas.append(conjunto_atual)
+    #         indices_mantidos.append(idx)
 
-    df_final = df.loc[indices_mantidos].copy()
+    # df_final = df.loc[indices_mantidos].copy()
 
-    df_final = df_final.drop(columns=["regraNormalizada", "itensSet"])
+    # df_final = df_final.drop(columns=["regraNormalizada", "itensSet"])
 
-    df_final = df_final.sort_values("lift", ascending=False)
+    # df_final = df_final.sort_values("lift", ascending=False)
 
     df_final.to_csv(
         df_name,

@@ -1,31 +1,20 @@
 import pandas as pd
 import numpy as np
 
-# ==========================================
-# CONFIGURAÇÃO
-# ==========================================
 
-BASE = "BASE_C2_DP_F"
+# BASE = "BASE_C2_DP_F"
 
-# ==========================================
-# LEITURA DOS DADOS
-# ==========================================
+# df = pd.read_csv(
+#     BASE+'.csv',
+#     sep=";",
+#     encoding='latin1'
+# )
 
-df = pd.read_csv(
-    BASE+'.csv',
-    sep=";",
-    encoding='latin1'
-)
-
-print("Dados carregados com sucesso.\n")
-print(df.head())
+# print("Dados carregados com sucesso.\n")
+# print(df.head())
 
 # Esperado:
 # atributo | valor_atributo | frequencia | percentual
-
-# ==========================================
-# FUNÇÃO DE ENTROPIA DE SHANNON
-# ==========================================
 
 def calculaEntropiaShannon(grupo):
     """
@@ -45,54 +34,7 @@ def calculaEntropiaShannon(grupo):
         probabilidades * np.log2(probabilidades)
     )
 
-    return round(entropia, 6)
-
-
-# ==========================================
-# CÁLCULO DA ENTROPIA POR ATRIBUTO
-# ==========================================
-
-resultado = []
-
-for atributo, grupo in df.groupby("atributo"):
-    entropia = calculaEntropiaShannon(grupo)
-
-    maior_percentual = grupo["percentual"].max()
-
-    resultado.append({
-        "atributo": atributo,
-        "entropia_shannon": entropia,
-        "maior_percentual": round(maior_percentual, 2),
-        "n_categorias": len(grupo)
-    })
-
-resultado_df = pd.DataFrame(resultado)
-
-# Ordena por menor entropia (mais problemáticos primeiro)
-resultado_df = resultado_df.sort_values(
-    by="entropia_shannon",
-    ascending=True
-)# ==========================================
-# FUNÇÃO DE ENTROPIA DE SHANNON
-# ==========================================
-
-def calculaEntropiaShannon(grupo):
-    """
-    Calcula a entropia de Shannon:
-    H(X) = -Σ p(x) * log2(p(x))
-    """
-
-    probabilidades = grupo["percentual"] / 100
-
-    # evita log(0)
-    probabilidades = probabilidades[probabilidades > 0]
-
-    entropia = -np.sum(
-        probabilidades * np.log2(probabilidades)
-    )
-
     return entropia
-
 
 def calculaEntropiaMaxima(n_categorias):
     """
@@ -123,64 +65,52 @@ def calculaEntropiaNormalizada(entropia, entropia_maxima):
 
     return entropia / entropia_maxima
 
+def entropiaShannonPorAtributo(df, nomeBase):
+    resultado = []
 
-# ==========================================
-# CÁLCULO POR ATRIBUTO
-# ==========================================
+    for atributo, grupo in df.groupby("atributo"):
 
-resultado = []
+        n_categorias = len(grupo)
 
-for atributo, grupo in df.groupby("atributo"):
+        entropia = calculaEntropiaShannon(grupo)
 
-    n_categorias = len(grupo)
+        entropia_max = calculaEntropiaMaxima(n_categorias)
 
-    entropia = calculaEntropiaShannon(grupo)
+        entropia_norm = calculaEntropiaNormalizada(
+            entropia,
+            entropia_max
+        )
 
-    entropia_max = calculaEntropiaMaxima(n_categorias)
+        maior_percentual = grupo["percentual"].max()
 
-    entropia_norm = calculaEntropiaNormalizada(
-        entropia,
-        entropia_max
+        resultado.append({
+            "atributo": atributo,
+            "entropia_shannon": round(entropia, 6),
+            "entropia_normalizada": round(entropia_norm, 6),
+            "entropia_maxima"     : round(entropia_max,  6),
+            "maior_percentual": round(maior_percentual, 2),
+            "n_categorias": n_categorias
+        })
+
+    resultado_df = pd.DataFrame(resultado)
+
+    # Ordena pelos mais problemáticos primeiro
+    resultado_df = resultado_df.sort_values(
+        by=[
+            "entropia_normalizada",
+            "maior_percentual"
+        ],
+        ascending=[True, False]
     )
 
-    maior_percentual = grupo["percentual"].max()
+    resultado_df.to_csv(
+        nomeBase+'_S.csv',
+        index=False,
+        sep=";",
+        encoding='latin1'
+    )
 
-    resultado.append({
-        "atributo": atributo,
-        "entropia_shannon": round(entropia, 6),
-        "entropia_normalizada": round(entropia_norm, 6),
-        "maior_percentual": round(maior_percentual, 2),
-        "n_categorias": n_categorias
-    })
+    print("\nEntropia calculada com sucesso!\n")
+    print(resultado_df)
 
-resultado_df = pd.DataFrame(resultado)
-
-# Ordena pelos mais problemáticos primeiro
-resultado_df = resultado_df.sort_values(
-    by=[
-        "entropia_normalizada",
-        "maior_percentual"
-    ],
-    ascending=[True, False]
-)
-
-
-# ==========================================
-# SALVAR CSV
-# ==========================================
-
-resultado_df.to_csv(
-    BASE+'_shannon.csv',
-    index=False,
-    sep=";",
-    encoding='latin1'
-)
-
-# ==========================================
-# EXIBIÇÃO
-# ==========================================
-
-print("\nEntropia calculada com sucesso!\n")
-print(resultado_df)
-
-print(f"\nArquivo salvo em: {BASE+'_shannon.csv'}")
+    print(f"\nArquivo salvo em: {nomeBase+'_S.csv'}")

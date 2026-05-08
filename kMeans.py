@@ -9,8 +9,13 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import (
     silhouette_score,
     davies_bouldin_score,
-    calinski_harabasz_score
+    calinski_harabasz_score,
+    silhouette_samples
 )
+import seaborn as sns
+
+sns.set(style="whitegrid", font_scale=1.2)
+plt.rcParams["figure.figsize"] = (8, 5)
 
 BASE = 'M_FILTRADO'
 
@@ -29,18 +34,87 @@ colNumericas = [
 ]
 
 # colCategoricas = [
-#     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA', 'TP_ESCOLA', 
-#     # 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
-#     'SG_UF_PROVA', 'TP_LINGUA', 
-#     'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 
-#     'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
-#     'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
+    # 'TP_FAIXA_ETARIA', 
+    # 'TP_SEXO', 
+    # 'TP_COR_RACA', 
+    # 'TP_ESCOLA', 
+    # 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
+    # 'SG_UF_PROVA', 'TP_LINGUA', 
+    # 'Q001', 'Q002', 
+    # 'Q003', 'Q004', 
+    # 'Q005', 
+    # 'Q006', 
+    # 'Q007', 'Q008', 'Q009', 'Q010', 
+    # 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
+    # 'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
 # ]
 
+def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel):
+    plt.figure()
+    plt.plot(intervaloK, metrica, marker='o')
+    plt.axvline(melhorK, linestyle='--', alpha=0.7, color='red', label=f'Melhor K = {melhorK}')
+    plt.title(titulo)
+    plt.xlabel(xLabel)
+    plt.ylabel(yLabel)
+    plt.xticks(intervaloK)
+    plt.grid(True, linestyle='--', alpha=0.6)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+    axes = axes.flatten()
+
+    for ax, n_clusters in zip(axes, range_n_clusters):
+
+        kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=20, max_iter=2000)
+        cluster_labels = kmeans.fit_predict(X_scaled)
+
+        silhouette_avg = silhouette_score(X_scaled, cluster_labels)
+        sample_silhouette_values = silhouette_samples(X_scaled, cluster_labels)
+
+        y_lower = 10
+
+        for i in range(n_clusters):
+            values = sample_silhouette_values[cluster_labels == i]
+            values.sort()
+
+            size = values.shape[0]
+            y_upper = y_lower + size
+
+            color = plt.cm.nipy_spectral(float(i) / n_clusters)
+
+            ax.fill_betweenx(
+                np.arange(y_lower, y_upper),
+                0,
+                values,
+                facecolor=color,
+                edgecolor=color,
+                alpha=0.7
+            )
+
+            ax.text(-0.05, y_lower + 0.5 * size, str(i))
+            y_lower = y_upper + 10
+
+        ax.axvline(x=silhouette_avg, color="red", linestyle="--", label=f"Média = {silhouette_avg:.2f}")
+
+        ax.set_title(f"Silhouette plot (k = {n_clusters})")
+        ax.set_xlabel("Coeficiente de Silhouette")
+        ax.set_ylabel("Amostras")
+        ax.legend()
+
+        ax.set_xlim([-0.2, 1])
+        ax.set_ylim([0, len(X_scaled) + (n_clusters + 1) * 10])
+        ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.show()
 
 def kMeansTestMetrics(df, colNumericas):
     
-    df_sample = df.sample(n=100000, random_state=42)
+    df_sample = df.sample(n=10000, random_state=42)
 
     # df = df.dropna(subset=colNumericas)
     # X = df[colNumericas]
@@ -49,7 +123,7 @@ def kMeansTestMetrics(df, colNumericas):
     X = df_sample[colNumericas]
 
     # APENAS NOTAS
-    scaler = QuantileTransformer(output_distribution='uniform', random_state=42, )
+    scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
     X_scaled = scaler.fit_transform(X)
 
     # NOTAS + CATEGORICAS
@@ -57,9 +131,15 @@ def kMeansTestMetrics(df, colNumericas):
     #     transformers=[
     #         ('num', QuantileTransformer(output_distribution='uniform', random_state=42), colNumericas),
     #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
+    #         # ('cat', Pipeline(steps=[
+    #         #     ('ordinal', OrdinalEncoder()),
+    #         #     ('scaler', MinMaxScaler())
+    #         # ]), colCategoricas)
     #     ]
     # )
     # X_scaled = preprocessor.fit_transform(X)
+
+    plotSilhouetteAnalysis(X_scaled, [2, 3, 4, 5])
 
     inertia = []
     silhouette = []
@@ -71,62 +151,52 @@ def kMeansTestMetrics(df, colNumericas):
     KRangeOthers = range(2, maxClusters)
 
     for k in KRangeElbow:
-        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, verbose=1, max_iter=2000)
+        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000)
         labels = kmeans.fit_predict(X_scaled)
 
-        inertia.append(kmeans.inertia_)
+        inertiaScore = kmeans.inertia_
+        print(f"K={k} Inertia: {inertia}")
+        
+        inertia.append(inertiaScore)
     
     for k in KRangeOthers:
-        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, verbose=1, max_iter=2000)
+        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000)
         labels = kmeans.fit_predict(X_scaled)
+        
+        silhouetteScore = silhouette_score(X_scaled, labels)
+        print(f"K={k} Silhouette Score: {silhouetteScore}")
 
-        silhouette.append(silhouette_score(X_scaled, labels))
-        dbi.append(davies_bouldin_score(X_scaled, labels))        
-        calinski.append(calinski_harabasz_score(X_scaled, labels))
+        dbiScore = davies_bouldin_score(X_scaled, labels)
+        print(f"K={k} DBI Score: {dbiScore}")
 
-    plt.figure(figsize=(12, 8))
+        ichScore = calinski_harabasz_score(X_scaled, labels)
+        print(f"K={k} CHI Score: {ichScore}")
 
-    # Elbow
-    plt.subplot(2, 2, 1)
-    plt.plot(KRangeElbow, inertia, marker='o')
-    plt.title("Método Elbow (Inertia)")
-    plt.xlabel("K")
-    plt.ylabel("Inertia")
+        silhouette.append(silhouetteScore)
+        dbi.append(dbiScore)        
+        calinski.append(ichScore)
 
-    # Silhouette
-    plt.subplot(2, 2, 2)
-    plt.plot(KRangeOthers, silhouette, marker='o')
-    plt.title("Coeficiente de Silhueta")
-    plt.xlabel("K")
+    best_k = 2
+    plotGrafico(inertia, best_k, KRangeElbow, "Método Elbow", "Número de Clusters (K)", "Inertia")
 
-    # DBI
-    plt.subplot(2, 2, 3)
-    plt.plot(KRangeOthers, dbi, marker='o')
-    plt.title("Davies-Bouldin Index")
-    plt.xlabel("K")
+    best_k_s = KRangeOthers[silhouette.index(max(silhouette))]
+    plotGrafico(silhouette, best_k_s, KRangeOthers, "Coeficiente de Silhueta", "Número de Clusters (K)", "Score")
+    
+    best_k_dbi = KRangeOthers[dbi.index(min(dbi))]
+    plotGrafico(dbi, best_k_dbi, KRangeOthers, "Davies-Bouldin Index", "Número de Clusters (K)", "DBI")
 
-    # Calinski-Harabasz
-    plt.subplot(2, 2, 4)
-    plt.plot(KRangeOthers, calinski, marker='o')
-    plt.title("Calinski-Harabasz Index")
-    plt.xlabel("K")
-
-    plt.tight_layout()
-    plt.show()
-
-    print("Valore de Silhouette: ")
-    print(silhouette)
+    best_k_ch = KRangeOthers[calinski.index(max(calinski))]
+    plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score")
 
 # kMeansTestMetrics(df, colNumericas)
 
 def kMeansBestK(df, colNumericas):
 
+    # df_model = df.dropna(subset=colNumericas).copy()
+    # X = df_model[colNumericas]
+
     df_model = df.dropna(subset=colNumericas).copy()
-
     X = df_model[colNumericas]
-
-    # df = df.dropna(subset=colNumericas + colCategoricas)
-    # X = df[colNumericas + colCategoricas]
 
     scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
     X_scaled = scaler.fit_transform(X)
@@ -137,8 +207,7 @@ def kMeansBestK(df, colNumericas):
     #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
     #     ]
     # )
-
-    # X_processed = preprocessor.fit_transform(X)
+    # X_scaled = preprocessor.fit_transform(X)
 
     best_k = 3
 

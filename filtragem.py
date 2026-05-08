@@ -1244,13 +1244,13 @@ colunasMapeamento = [
 
 # ==============================================================================================================
 # Abertura da base
-nome_base = 'M_FILTRADO_KMB2'
+nome_base = 'BASE_C0_DP'
 
 df = pd.read_csv(
     nome_base+'.csv',
     encoding='latin1',
     sep=';',
-    # chunksize=600000
+    chunksize=600000
 )
 
 # print(df.columns.to_list())
@@ -1281,7 +1281,7 @@ df = pd.read_csv(
 # ==============================================================================================================
 
 # 5 - Categoriza notas para usar no fp-growth e remove as notas das 5 areas (usar sem chunk)
-categorizaNota2(df)
+# categorizaNota2(df)
 
 # opcional -> renomear valores de atributos para mostrar nos graficos da clusterização
 
@@ -1292,10 +1292,21 @@ colEntropia = [
     'MaqLavLouca', 'Geladeira', 'MaqSecRoupa', 'EmpDom', 'Internet', 'Moto', 'MaqLavRoupa', 'MicroOndas', 'TelFixo'
 ]
 
-colEntropiaC0 = [
-    'TP_ANO_CONCLUIU', 'TP_ST_CONCLUSAO', 'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q015', 'Q025', 'Q011', 'Q014', 'Q023', 'Q016', 'TP_FAIXA_ETARIA'
+colEntropiaCramerC0 = [
+    # entropia < 0.5
+    'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q015', 'Q025', 'Q011', 'Q014', 'Q023', 'Q016', 'TP_FAIXA_ETARIA',
 ]
 
-# removeColunasChunk(df, colEntropiaC0)
+colFreq = [
+    'Q007', 'Q012', 'Q017', 'Q023', 'Q025', 'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE'
+    # 'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q025', 'Q023', 'Q020', 'Q015', 'TP_ESCOLA', 'MEDIA_GERAL_CAT', 'Q021', 'Q011', 'Q018'
+
+]
+
+colInteressante = [
+    'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
+]
+
+removeColunasChunk(df, colFreq)
 
 # reonomeiaColunas(df)

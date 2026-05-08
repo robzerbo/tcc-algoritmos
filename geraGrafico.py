@@ -1,6 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import numpy as np
 
 # ==========================================
 # CONFIGURAÇÃO VISUAL
@@ -13,7 +14,7 @@ sns.set(font_scale=1.1)
 # LEITURA
 # ==========================================
 
-BASE = 'M_FILTRADO_KMB2_CAT'
+BASE = 'M_FILTRADO_KMB3'
 
 df = pd.read_csv(
     BASE + ".csv",
@@ -23,7 +24,6 @@ df = pd.read_csv(
 
 atributos = [
     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA',
-    'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE',
     'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA', 'MEDIA_GERAL_CAT', 
     'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 
     'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016',  
@@ -108,7 +108,7 @@ def heatmapAtributosPorCluster(df, atributos, mapAtributos):
         plt.tight_layout()
         plt.show()
 
-heatmapAtributosPorCluster(df, atributos, mapAtributos)
+# heatmapAtributosPorCluster(df, atributos, mapAtributos)
 
 def frequenciaAtributosBaseCompleta(df, atributos):
     tabelas = []
@@ -138,3 +138,454 @@ def frequenciaAtributosBaseCompleta(df, atributos):
     )
 
 # frequenciaAtributosBaseCompleta(df, atributos)
+
+def stackedBarAtributosPorCluster(df, atributos, mapAtributos):
+
+    for atributo in atributos:
+
+        # ============================================
+        # TABELA PERCENTUAL
+        # ============================================
+
+        tabela = pd.crosstab(
+            df["CLUSTER"],
+            df[atributo],
+            normalize="index"
+        ) * 100
+
+        # ordena categorias
+        tabela = tabela.sort_index(axis=1)
+
+        # ============================================
+        # CRIA FIGURA
+        # ============================================
+
+        fig, ax = plt.subplots(figsize=(12, 6))
+
+        y = np.arange(len(tabela.index))
+
+        left = np.zeros(len(tabela.index))
+
+        # ============================================
+        # BARRAS EMPILHADAS
+        # ============================================
+
+        for categoria in tabela.columns:
+
+            valores = tabela[categoria].values
+
+            ax.barh(
+                y,
+                valores,
+                left=left,
+                label=str(categoria)
+            )
+
+            left += valores
+
+        # ============================================
+        # AJUSTES VISUAIS
+        # ============================================
+
+        ax.set_yticks(y)
+        ax.set_yticklabels(tabela.index)
+
+        ax.set_xlim(0, 100)
+
+        ax.set_xlabel("Percentual (%)")
+        ax.set_ylabel("Cluster")
+
+        ax.set_title(
+            f"{atributo} - {mapAtributos[atributo]} por Cluster"
+        )
+
+        # eixo percentual
+        xticks = np.arange(0, 101, 10)
+        ax.set_xticks(xticks)
+        ax.set_xticklabels([f"{x}%" for x in xticks])
+
+        ax.legend(
+            title="Categorias",
+            bbox_to_anchor=(1.05, 1),
+            loc="upper left"
+        )
+
+        plt.tight_layout()
+        plt.show()
+
+# stackedBarAtributosPorCluster(df, atributos, mapAtributos)
+
+def radarAtributosPorCluster(df, atributos, mapAtributos):
+
+    for atributo in atributos:
+
+        # ============================================
+        # TABELA PERCENTUAL
+        # ============================================
+
+        tabela = pd.crosstab(
+            df["CLUSTER"],
+            df[atributo],
+            normalize="index"
+        ) * 100
+
+        # ============================================
+        # CONFIGURAÇÃO DO RADAR
+        # ============================================
+
+        categorias = tabela.columns.tolist()
+
+        N = len(categorias)
+
+        angulos = np.linspace(0, 2 * np.pi, N, endpoint=False).tolist()
+
+        # fecha o círculo
+        angulos += angulos[:1]
+
+        # ============================================
+        # CRIA FIGURA
+        # ============================================
+
+        fig, ax = plt.subplots(
+            figsize=(8, 8),
+            subplot_kw=dict(polar=True)
+        )
+
+        # ============================================
+        # PLOTA CADA CLUSTER
+        # ============================================
+
+        for cluster in tabela.index:
+
+            valores = tabela.loc[cluster].tolist()
+
+            # fecha o círculo
+            valores += valores[:1]
+
+            ax.plot(
+                angulos,
+                valores,
+                linewidth=2,
+                label=f"Cluster {cluster}"
+            )
+
+            ax.fill(
+                angulos,
+                valores,
+                alpha=0.1
+            )
+
+        # ============================================
+        # AJUSTES VISUAIS
+        # ============================================
+
+        ax.set_xticks(angulos[:-1])
+        ax.set_xticklabels(categorias)
+
+        ax.set_yticks([20, 40, 60, 80, 100])
+        ax.set_yticklabels(["20%", "40%", "60%", "80%", "100%"])
+
+        ax.set_title(
+            f"{atributo} - {mapAtributos[atributo]} por Cluster",
+            pad=20
+        )
+
+        ax.legend(
+            loc='upper right',
+            bbox_to_anchor=(1.3, 1.1)
+        )
+
+        plt.tight_layout()
+        plt.show()
+
+# radarAtributosPorCluster(df, atributos, mapAtributos)
+
+def radarMediasAreasPorCluster(df):
+
+    # ============================================
+    # COLUNAS DAS ÁREAS
+    # Ajuste conforme os nomes do seu dataset
+    # ============================================
+
+    areas = {
+        'CN': 'NU_NOTA_CN',
+        'CH': 'NU_NOTA_CH',
+        'LC': 'NU_NOTA_LC',
+        'MT': 'NU_NOTA_MT',
+        'RED': 'NU_NOTA_REDACAO'
+    }
+
+    # ============================================
+    # CALCULA MÉDIA POR CLUSTER
+    # ============================================
+
+    medias = df.groupby("CLUSTER")[
+        list(areas.values())
+    ].mean()
+
+    # renomeia colunas para nomes curtos
+    medias.columns = areas.keys()
+
+    # ============================================
+    # CONFIGURAÇÃO DO RADAR
+    # ============================================
+
+    categorias = list(medias.columns)
+
+    N = len(categorias)
+
+    angulos = np.linspace(
+        0,
+        2 * np.pi,
+        N,
+        endpoint=False
+    ).tolist()
+
+    # fecha o círculo
+    angulos += angulos[:1]
+
+    # ============================================
+    # CRIA FIGURA
+    # ============================================
+
+    fig, ax = plt.subplots(
+        figsize=(8, 8),
+        subplot_kw=dict(polar=True)
+    )
+
+    # ============================================
+    # PLOTA CADA CLUSTER
+    # ============================================
+
+    for cluster in medias.index:
+
+        valores = medias.loc[cluster].tolist()
+
+        # fecha o círculo
+        valores += valores[:1]
+
+        ax.plot(
+            angulos,
+            valores,
+            linewidth=2,
+            label=f"Cluster {cluster}"
+        )
+
+        ax.fill(
+            angulos,
+            valores,
+            alpha=0.1
+        )
+
+    # ============================================
+    # AJUSTES VISUAIS
+    # ============================================
+
+    ax.set_xticks(angulos[:-1])
+    ax.set_xticklabels(categorias)
+
+    ax.set_title(
+        "Média das Áreas do ENEM por Cluster",
+        pad=20
+    )
+
+    ax.legend(
+        loc='upper right',
+        bbox_to_anchor=(1.3, 1.1)
+    )
+
+    plt.tight_layout()
+    plt.show()
+
+# radarMediasAreasPorCluster(df)
+
+def boxplotMediaClusters(df):
+
+    # ============================================
+    # COLUNAS DAS NOTAS
+    # Ajuste conforme seu dataset
+    # ============================================
+
+    colunas_notas = [
+        'NU_NOTA_CN',
+        'NU_NOTA_CH',
+        'NU_NOTA_LC',
+        'NU_NOTA_MT',
+        'NU_NOTA_REDACAO'
+    ]
+
+    # ============================================
+    # CALCULA MÉDIA GERAL DO ALUNO
+    # ============================================
+
+    df = df.copy()
+
+    df["MEDIA_GERAL"] = df[colunas_notas].mean(axis=1)
+
+    # ============================================
+    # CRIA DADOS PARA O BOXPLOT
+    # ============================================
+
+    clusters = sorted(df["CLUSTER"].unique())
+
+    dados_boxplot = [
+        df[df["CLUSTER"] == cluster]["MEDIA_GERAL"]
+        for cluster in clusters
+    ]
+
+    # ============================================
+    # CRIA FIGURA
+    # ============================================
+
+    fig, ax = plt.subplots(figsize=(10, 7))
+
+    box = ax.boxplot(
+        dados_boxplot,
+        labels=[f"Cluster {c}" for c in clusters],
+        patch_artist=True,
+        showmeans=True
+    )
+
+    cores = [
+        '#1f77b4',
+        '#d62728',
+        '#2ca02c'
+    ]
+
+    for patch, cor in zip(box['boxes'], cores):
+
+        patch.set_facecolor(cor)
+
+        patch.set_alpha(0.6)
+    
+
+    for media in box['means']:
+
+        media.set_marker('o')
+
+        media.set_markerfacecolor('red')
+
+        media.set_markeredgecolor('black')
+    
+    for mediana in box['medians']:
+        mediana.set_color('black')
+
+
+    # ============================================
+    # ADICIONA RÓTULOS
+    # ============================================
+
+    for i, dados in enumerate(dados_boxplot, start=1):
+
+        minimo = np.min(dados)
+        q1 = np.percentile(dados, 25)
+        mediana = np.median(dados)
+        q3 = np.percentile(dados, 75)
+        maximo = np.max(dados)
+        media = np.mean(dados)
+
+        # mínimo
+        ax.text(
+            i + 0.18,
+            minimo,
+            f'Min: {minimo:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+        # Q1
+        ax.text(
+            i + 0.18,
+            q1,
+            f'Q1: {q1:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+        # mediana
+        ax.text(
+            i + 0.18,
+            mediana,
+            f'Mediana: {mediana:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+        # Q3
+        ax.text(
+            i + 0.18,
+            q3,
+            f'Q3: {q3:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+        # máximo
+        ax.text(
+            i + 0.18,
+            maximo,
+            f'Máx: {maximo:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+        # média
+        ax.text(
+            i - 0.4,
+            media,
+            f'Média: {media:.1f}',
+            fontsize=8,
+            bbox=dict(
+                facecolor=cores[i-1],
+                alpha=0.6,
+                edgecolor='black',
+                boxstyle='round'
+            )
+        )
+
+    # ============================================
+    # AJUSTES VISUAIS
+    # ============================================
+
+    ax.set_title(
+        "Distribuição da Média Geral por Cluster"
+    )
+
+    ax.set_ylabel("Média Geral")
+
+    ax.grid(
+        axis='y',
+        linestyle='--',
+        alpha=0.5
+    )
+
+    plt.tight_layout()
+    plt.show()
+
+
+boxplotMediaClusters(df)
