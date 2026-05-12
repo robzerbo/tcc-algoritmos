@@ -14,7 +14,7 @@ sns.set(font_scale=1.1)
 # LEITURA
 # ==========================================
 
-BASE = 'M_FILTRADO_KMB3'
+BASE = 'BASE_C1_DP_RENOMEADA'
 
 df = pd.read_csv(
     BASE + ".csv",
@@ -108,7 +108,7 @@ def heatmapAtributosPorCluster(df, atributos, mapAtributos):
         plt.tight_layout()
         plt.show()
 
-# heatmapAtributosPorCluster(df, atributos, mapAtributos)
+heatmapAtributosPorCluster(df, atributos, mapAtributos)
 
 def frequenciaAtributosBaseCompleta(df, atributos):
     tabelas = []
@@ -588,4 +588,4 @@ def boxplotMediaClusters(df):
     plt.show()
 
 
-boxplotMediaClusters(df)
+# boxplotMediaClusters(df)

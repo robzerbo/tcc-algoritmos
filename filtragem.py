@@ -1154,8 +1154,10 @@ def categorizaNota1(df, notas):
             .clip(0, 1000)
             .round(1)
         ),
-        q=3,
-        labels=["C", "B", "A"],
+        # q=3,
+        # labels=["C", "B", "A"],
+        q=2,
+        labels=["BAIXO", "ALTO"],
         duplicates="drop",
         retbins=True
     )
@@ -1163,7 +1165,7 @@ def categorizaNota1(df, notas):
     print("Limites dos quantis:")
     print(limites)
 
-    df["MEDIA_GERAL_CAT"] = categorias
+    df["DESEMPENHO"] = categorias
 
     df = df.drop(columns=notas)
 
@@ -1246,12 +1248,12 @@ colunasMapeamento = [
 # Abertura da base
 nome_base = 'BASE_C0_DP'
 
-df = pd.read_csv(
-    nome_base+'.csv',
-    encoding='latin1',
-    sep=';',
-    chunksize=600000
-)
+# df = pd.read_csv(
+#     nome_base+'.csv',
+#     encoding='latin1',
+#     sep=';',
+#     chunksize=600000
+# )
 
 # print(df.columns.to_list())
 # ==============================================================================================================
@@ -1307,6 +1309,6 @@ colInteressante = [
     'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
 ]
 
-removeColunasChunk(df, colFreq)
+# removeColunasChunk(df, colFreq)
 
 # reonomeiaColunas(df)

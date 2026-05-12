@@ -7,33 +7,58 @@ import gc
 # CONFIGURAÇÕES 
 # ========================= 
 
-ARQUIVO = "BASE_C0_DP_CR" 
-SUPPORT = 0.7
+ARQUIVO = "BASE_C2_DP_RENOMEADA" 
+SUPPORT = 0.1
 CONFIDENCE = 0.7 
-LIFT = 1.2
-CROSS_SUPPORT_THRESHOLD = 0.4
+LIFT = 1.5
+CROSS_SUPPORT_THRESHOLD = 0.3
+MAX_FREQ = 0.85
 
 # ========================= 
 # 1. LEITURA 
 # ========================= 
 
-df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1') 
+df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1', dtype=str, low_memory=False) 
 
 print("Dados carregados:", df.shape) 
 print("---") 
 
 # =========================
-# 2. SELECIONAR COLUNAS CATEGÓRICAS 
+# 2. FILTRAGEM DE VARIÁVEIS (BAIXA VARIÂNCIA / ALTA FREQUÊNCIA)
 # ========================= 
 
+print(f"Filtrando colunas com valores acima de {MAX_FREQ*100}% de frequência...")
+
+colunas_antes = df.columns.tolist()
+colunas_para_remover = []
+
+for col in df.columns:
+    maior_frequencia_relativa = df[col].value_counts(normalize=True).max()
+    
+    if maior_frequencia_relativa > MAX_FREQ:
+        colunas_para_remover.append(col)
+
+df = df.drop(columns=colunas_para_remover)
+
+print(f"Colunas removidas: {colunas_para_remover}")
+print(f"Total removidas: {len(colunas_para_remover)}")
+print(f"Colunas restantes: {df.shape[1]}")
+print("---")
+
+# =========================
+# 2. SELECIONAR COLUNAS CATEGÓRICAS 
+# ========================= 
 
 colunas_cat = df.columns.tolist() 
 
 print("Total de colunas categóricas:", len(colunas_cat)) 
+print("---")
 
 # ========================= 
 # 3. TRANSFORMAR EM ITENS (col=valor) 
 # ========================= 
+
+print("Transformando atributos em itens na forma (col=valor) ")
 
 transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
 
@@ -105,27 +130,6 @@ print("---")
 del df_filtrado 
 gc.collect() 
 
-
-# def filter_closed_fast(frequent_items):
-#     itemsets = frequent_items['itemsets'].tolist()
-#     supports = frequent_items['support'].tolist()
-    
-#     closed_mask = []
-#     for i, (iset, sup) in enumerate(zip(itemsets, supports)):
-#         is_closed = True
-#         for j, (other_iset, other_sup) in enumerate(zip(itemsets, supports)):
-#             if i != j and iset < other_iset and abs(sup - other_sup) < 1e-4:
-#                 is_closed = False
-#                 break  
-#         closed_mask.append(is_closed)
-    
-#     return frequent_items[closed_mask].reset_index(drop=True)
-
-# frequent_items = filter_closed_fast(frequent_items)
-
-# print("Itemsets filtrados:", len(frequent_items)) 
-# print("---") 
-
 # ========================= 
 # 6. GERAR REGRAS 
 # ========================= 
@@ -156,11 +160,11 @@ rules['cross_support'] = rules.apply(lambda row: cross_support_ratio(row, suport
 rules = rules[ 
     (rules['lift'] > LIFT) &
     (rules['confidence'] > CONFIDENCE) 
-    # &
-    # (rules['cross_support'] >= CROSS_SUPPORT_THRESHOLD)
+    &
+    (rules['cross_support'] >= CROSS_SUPPORT_THRESHOLD)
 ] 
 
-print("Regras filtradas:", len(rules)) 
+print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE} // Cross-support > {CROSS_SUPPORT_THRESHOLD}:", len(rules)) 
 print("---") 
 
 rules['antecedents'] = rules['antecedents'].apply(lambda x: ', '.join(sorted(x))) 
@@ -218,25 +222,12 @@ rules = (
 print("Regras após deduplicação por consequente:", len(rules))
 print("---")
 
-# rules_notas = rules[ rules['consequents'].str.contains('NU_NOTA') ] 
-# rulesNotasMat = rules[ rules['consequents'].str.contains('RESULT_MT_Q') ] 
+rules_notas = rules[ rules['consequents'].str.contains('NU_NOTA') ] 
+rulesNotasMat = rules[ rules['consequents'].str.contains('RESULT_MT_Q') ] 
 
 def sortAndSaveRules(rules, sortBy, saveName = 'RA'): 
     rules = rules.sort_values(by=sortBy, ascending=False) 
-    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift', 'leverage', 'conviction', 'cross_support']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
+    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift', 'cross_support']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
     print("Arquivo salvo: "+saveName+"_"+sortBy+".csv") 
 
 sortAndSaveRules(rules, 'lift', saveName='RA_'+ARQUIVO) 
-# sortAndSaveRules(rules, 'support') 
-# sortAndSaveRules(rules, 'confidence') 
-# sortAndSaveRules(rulesNotasMat, 'lift', 'RA_RESULT_MT_Q') 
-# sortAndSaveRules(rulesNotasMat, 'support', 'RA_RESULT_MT_Q') 
-# sortAndSaveRules(rulesNotasMat, 'confidence', 'RA_RESULT_MT_Q') 
-
-# rules = rules.sort_values(by='lift', ascending=False) 
-# rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv(  "RA_lift.csv",  index=False,  sep=';') 
-# print("Arquivo salvo: RA_lift.csv") 
-# rules_notas = rules_notas.sort_values(by='lift', ascending=False) 
-# rules_notas[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( "RA_RESULT_MT_lift.csv", index=False, sep=';') 
-# print("Arquivo salvo: RA_RESULT_MT_lift.csv") 
-# rules_notas[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( "RA_NU_NOTA.csv", index=False, sep=';')

@@ -2,14 +2,14 @@ import pandas as pd
 import os
 
 
-BASE = 'BASE_C0_DP_F'
+BASE = 'M_FILTRADO_KMB2'
 COLUNA_CLUSTER = 'CLUSTER'
 
-# df = pd.read_csv(
-#     BASE+".csv", 
-#     sep=";", 
-#     encoding="latin1"
-# )
+df = pd.read_csv(
+    BASE+".csv", 
+    sep=";", 
+    encoding="latin1"
+)
 
 def separaClusters(df):
 
@@ -31,7 +31,7 @@ def separaClusters(df):
 
     print("\nSeparação concluída com sucesso.")
 
-# separaClusters(df)
+separaClusters(df)
 
 def divideBase(df, dfName, colunasB1, colunasB2):
 

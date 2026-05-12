@@ -4,9 +4,9 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from scipy.stats import chi2_contingency
 
-BASE = 'BASE_C2_DP'
+BASE = 'BASE_C2_DP_RENOMEADA'
 
-df = pd.read_csv(BASE+".csv", sep=";", encoding="latin1")
+df = pd.read_csv(BASE+".csv", sep=";", encoding="latin1", dtype=str, low_memory=False)
 
 def cramers_v(x, y):
     tabela = pd.crosstab(x, y)
@@ -56,66 +56,66 @@ def heatmap_categorico(df):
 
     plt.tight_layout()
     plt.savefig(BASE+"_HeatmapCV.png", dpi=300, bbox_inches='tight')
-    plt.show()
+    plt.close()
 
-df["TP_FAIXA_ETARIA"] = df["TP_FAIXA_ETARIA"].map({
-    1: "A",
-    2: "B", 
-    3: "C", 
-    4: "D", 
-    5: "E", 
-    6: "F", 
-    7: "G", 
-    8: "H" 
-})
+# df["TP_FAIXA_ETARIA"] = df["TP_FAIXA_ETARIA"].map({
+#     1: "A",
+#     2: "B", 
+#     3: "C", 
+#     4: "D", 
+#     5: "E", 
+#     6: "F", 
+#     7: "G", 
+#     8: "H" 
+# })
 
-df["TP_ESTADO_CIVIL"] = df["TP_ESTADO_CIVIL"].map({
-    0: "A",
-    1: "B", 
-    2: "C", 
-    3: "D",
-    4: "E"
-})
-
-df["TP_COR_RACA"] = df["TP_COR_RACA"].map({
-    0: "A",
-    1: "B", 
-    2: "C", 
-    3: "D",
-    4: "E", 
-    5: "F"
-})
-
-df["TP_NACIONALIDADE"] = df["TP_NACIONALIDADE"].map({
-    0: "A",
-    1: "B", 
-    2: "C", 
-    3: "D",
-    4: "E"
-})
-
-df["TP_ESCOLA"] = df["TP_ESCOLA"].map({
-    2: "A",
-    3: "B"
-})
-
-df["TP_LINGUA"] = df["TP_LINGUA"].map({
-    0: "A",
-    1: "B"
-})
-
-df["Q006"] = df["Q006"].map({
-    0: "A",
-    1: "B", 
-    2: "C", 
-    3: "D",
-    4: "E"
-})
-
-# df["CLUSTER"] = df["CLUSTER"].map({
+# df["TP_ESTADO_CIVIL"] = df["TP_ESTADO_CIVIL"].map({
 #     0: "A",
 #     1: "B", 
-#     2: "C"
+#     2: "C", 
+#     3: "D",
+#     4: "E"
+# })
+
+# df["TP_COR_RACA"] = df["TP_COR_RACA"].map({
+#     0: "A",
+#     1: "B", 
+#     2: "C", 
+#     3: "D",
+#     4: "E", 
+#     5: "F"
+# })
+
+# df["TP_NACIONALIDADE"] = df["TP_NACIONALIDADE"].map({
+#     0: "A",
+#     1: "B", 
+#     2: "C", 
+#     3: "D",
+#     4: "E"
+# })
+
+# df["TP_ESCOLA"] = df["TP_ESCOLA"].map({
+#     2: "A",
+#     3: "B"
+# })
+
+# df["TP_LINGUA"] = df["TP_LINGUA"].map({
+#     0: "A",
+#     1: "B"
+# })
+
+# df["Q006"] = df["Q006"].map({
+#     0: "A",
+#     1: "B", 
+#     2: "C", 
+#     3: "D",
+#     4: "E"
+# })
+
+# df["CLUSTER"] = df["CLUSTER"].map({
+#     '0': "A",
+#     '1': "B", 
+#     '2': "C"
 # })
 
 df_cat = df.select_dtypes(exclude="number")

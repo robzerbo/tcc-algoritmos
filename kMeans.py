@@ -1,5 +1,7 @@
 import pandas as pd
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from sklearn.preprocessing import RobustScaler, MinMaxScaler
 from sklearn.pipeline import Pipeline
@@ -60,7 +62,8 @@ def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel):
     plt.grid(True, linestyle='--', alpha=0.6)
     plt.legend()
     plt.tight_layout()
-    plt.show()
+    plt.savefig(f"grafico{titulo}.png", dpi=500, bbox_inches='tight')
+    plt.close()
 
 def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
 
@@ -110,17 +113,19 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
         ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.show()
+    
+    plt.savefig(f"graficoSilhouetteDetalhado.png", dpi=500, bbox_inches='tight')
+    plt.close()
 
 def kMeansTestMetrics(df, colNumericas):
     
-    df_sample = df.sample(n=10000, random_state=42)
+    # df_sample = df.sample(n=10000, random_state=42)
 
-    # df = df.dropna(subset=colNumericas)
-    # X = df[colNumericas]
+    df = df.dropna(subset=colNumericas)
+    X = df[colNumericas]
     
-    df_sample = df_sample.dropna(subset=colNumericas)
-    X = df_sample[colNumericas]
+    # df_sample = df_sample.dropna(subset=colNumericas)
+    # X = df_sample[colNumericas]
 
     # APENAS NOTAS
     scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
@@ -188,7 +193,7 @@ def kMeansTestMetrics(df, colNumericas):
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
     plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score")
 
-# kMeansTestMetrics(df, colNumericas)
+kMeansTestMetrics(df, colNumericas)
 
 def kMeansBestK(df, colNumericas):
 
@@ -209,7 +214,7 @@ def kMeansBestK(df, colNumericas):
     # )
     # X_scaled = preprocessor.fit_transform(X)
 
-    best_k = 3
+    best_k = 2
 
     kmeans = KMeans(n_clusters=best_k, random_state=42, n_init=20, max_iter=2000)
     df_model['CLUSTER'] = kmeans.fit_predict(X_scaled)
@@ -221,68 +226,68 @@ def kMeansBestK(df, colNumericas):
     df.to_csv(BASE+'_KMB'+str(best_k)+'.csv', sep=';', index=False)
 
     # Distribuição por quantidade de registros em cada cluster
-    cluster_counts = df_model['CLUSTER'].value_counts().sort_index()
+    # cluster_counts = df_model['CLUSTER'].value_counts().sort_index()
 
-    plt.figure(figsize=(14, 10))
+    # plt.figure(figsize=(14, 10))
     
-    ax1 = plt.subplot(3, 2, 1)
-    cluster_counts.plot(kind='bar', ax=ax1)
-    ax1.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-    plt.title("Distribuição dos Clusters")
-    plt.xlabel("Cluster")
-    plt.ylabel("Quantidade")
+    # ax1 = plt.subplot(3, 2, 1)
+    # cluster_counts.plot(kind='bar', ax=ax1)
+    # ax1.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    # plt.title("Distribuição dos Clusters")
+    # plt.xlabel("Cluster")
+    # plt.ylabel("Quantidade")
 
-    # Distribuição pela média das notas
-    ax2 = plt.subplot(3, 2, 2)
-    media_notas = df_model.groupby('CLUSTER')[colNumericas].mean()
-    media_notas.plot(kind='bar', ax=ax2)
-    ax2.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-    plt.title("Média das Notas por Cluster")
-    plt.ylabel("Nota Média")
-    plt.xticks(rotation=0)
+    # # Distribuição pela média das notas
+    # ax2 = plt.subplot(3, 2, 2)
+    # media_notas = df_model.groupby('CLUSTER')[colNumericas].mean()
+    # media_notas.plot(kind='bar', ax=ax2)
+    # ax2.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    # plt.title("Média das Notas por Cluster")
+    # plt.ylabel("Nota Média")
+    # plt.xticks(rotation=0)
 
-    if 'TP_SEXO' in df_model.columns:
-        ax3 = plt.subplot(3, 2, 3)
-        sexo = pd.crosstab(df_model['CLUSTER'], df_model['TP_SEXO'], normalize='index')
-        sexo.plot(kind='bar', stacked=True, ax=ax3)
-        ax3.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        plt.title("Distribuição por Sexo dentro dos Clusters")
-        plt.ylabel("Proporção")
-        plt.xticks(rotation=0)
-
-    
-    if 'TP_COR_RACA' in df_model.columns:
-        ax4 = plt.subplot(3, 2, 4)
-        cor = pd.crosstab(df_model['CLUSTER'], df_model['TP_COR_RACA'], normalize='index')
-        cor.plot(kind='bar', stacked=True, ax=ax4)
-        ax4.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        plt.title("Distribuição por Cor/Raça dentro dos Clusters")
-        plt.ylabel("Proporção")
-        plt.xticks(rotation=0)
+    # if 'TP_SEXO' in df_model.columns:
+    #     ax3 = plt.subplot(3, 2, 3)
+    #     sexo = pd.crosstab(df_model['CLUSTER'], df_model['TP_SEXO'], normalize='index')
+    #     sexo.plot(kind='bar', stacked=True, ax=ax3)
+    #     ax3.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    #     plt.title("Distribuição por Sexo dentro dos Clusters")
+    #     plt.ylabel("Proporção")
+    #     plt.xticks(rotation=0)
 
     
-    if 'TP_ESCOLA' in df_model.columns:
-        ax5 = plt.subplot(3, 2, 5)
-        escola = pd.crosstab(df_model['CLUSTER'], df_model['TP_ESCOLA'], normalize='index')
-        escola.plot(kind='bar', stacked=True, ax=ax5)
-        ax5.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        plt.title("Distribuição por Tipo de Escola")
-        plt.ylabel("Proporção")
-        plt.xticks(rotation=0)
-    
-    if 'SG_UF_PROVA' in df_model.columns:
-        ax6 = plt.subplot(3, 2, 6)
-        ufAplicacao = pd.crosstab(df_model['CLUSTER'], df_model['SG_UF_PROVA'], normalize='index')
-        ufAplicacao.plot(kind='bar', stacked=True, ax=ax6)
-        ax6.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        plt.title("Distribuição por Estado")
-        plt.ylabel("Proporção")
-        plt.xticks(rotation=0)
-    
-    plt.tight_layout()
-    plt.show()
+    # if 'TP_COR_RACA' in df_model.columns:
+    #     ax4 = plt.subplot(3, 2, 4)
+    #     cor = pd.crosstab(df_model['CLUSTER'], df_model['TP_COR_RACA'], normalize='index')
+    #     cor.plot(kind='bar', stacked=True, ax=ax4)
+    #     ax4.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    #     plt.title("Distribuição por Cor/Raça dentro dos Clusters")
+    #     plt.ylabel("Proporção")
+    #     plt.xticks(rotation=0)
 
-kMeansBestK(df, colNumericas)
+    
+    # if 'TP_ESCOLA' in df_model.columns:
+    #     ax5 = plt.subplot(3, 2, 5)
+    #     escola = pd.crosstab(df_model['CLUSTER'], df_model['TP_ESCOLA'], normalize='index')
+    #     escola.plot(kind='bar', stacked=True, ax=ax5)
+    #     ax5.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    #     plt.title("Distribuição por Tipo de Escola")
+    #     plt.ylabel("Proporção")
+    #     plt.xticks(rotation=0)
+    
+    # if 'SG_UF_PROVA' in df_model.columns:
+    #     ax6 = plt.subplot(3, 2, 6)
+    #     ufAplicacao = pd.crosstab(df_model['CLUSTER'], df_model['SG_UF_PROVA'], normalize='index')
+    #     ufAplicacao.plot(kind='bar', stacked=True, ax=ax6)
+    #     ax6.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+    #     plt.title("Distribuição por Estado")
+    #     plt.ylabel("Proporção")
+    #     plt.xticks(rotation=0)
+    
+    # plt.tight_layout()
+    # plt.show()
+
+# kMeansBestK(df, colNumericas)
 
 def kMeans(df, k, colNumericas):
 

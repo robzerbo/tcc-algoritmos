@@ -3,14 +3,15 @@ from filtragem import filtraTodosParametros, removeColunas, reduzDimencionalidad
 from kMeans import kMeans
 from distribuicaoPorCluster import separaClusters, divideBase, geraFrequenciaAtributos
 from entropiaShannon import entropiaShannonPorAtributo
+from renomearColunasEValores import renomeiaBase
 
 BASE = 'M_FILTRADO'
 
-# df = pd.read_csv(
-#     BASE+'.csv',
-#     encoding='latin1',
-#     sep=';',
-# )
+df = pd.read_csv(
+    BASE+'.csv',
+    encoding='latin1',
+    sep=';',
+)
 
 def abreBase(nomeBase):
     df = pd.read_csv(
@@ -110,7 +111,7 @@ def aplicarAgrupamento(df):
         'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA', 'TP_NACIONALIDADE', 'TP_ESCOLA', 
         'SG_UF_PROVA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008', 'Q009', 
         'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 
-        'Q022', 'Q023', 'Q024', 'Q025', 'MEDIA_GERAL_CAT'
+        'Q022', 'Q023', 'Q024', 'Q025', 'DESEMPENHO'
     ]
 
     df0 = pd.read_csv(
@@ -137,6 +138,11 @@ def aplicarAgrupamento(df):
     divideBase(df2, 'BASE_C2', colunasB1, colunasB2)
     # Separa a base completa para fazer análise de crammer's v
     divideBase(df, 'BASE_COMPLETA', colunasB1 + ['CLUSTER'], colunasB2)
+
+    # Renomeia as bases com dados pessoais (DP) para melhor legibilidade
+    renomeiaBase('BASE_C0_DP')
+    renomeiaBase('BASE_C1_DP')
+    renomeiaBase('BASE_C2_DP')
 
 def calculaEntrShannon():
     
@@ -168,5 +174,5 @@ def calculaEntrShannon():
 
 
 # df = aplicarFiltragem(df)
-# aplicarAgrupamento(df)
-calculaEntrShannon()
+aplicarAgrupamento(df)
+# calculaEntrShannon()
