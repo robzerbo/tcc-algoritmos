@@ -15,6 +15,7 @@ from sklearn.metrics import (
     silhouette_samples
 )
 import seaborn as sns
+from kmodes.kmodes import KModes
 
 sns.set(style="whitegrid", font_scale=1.2)
 plt.rcParams["figure.figsize"] = (8, 5)
@@ -36,22 +37,26 @@ colNumericas = [
 ]
 
 # colCategoricas = [
-    # 'TP_FAIXA_ETARIA', 
-    # 'TP_SEXO', 
-    # 'TP_COR_RACA', 
-    # 'TP_ESCOLA', 
-    # 'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
-    # 'SG_UF_PROVA', 'TP_LINGUA', 
-    # 'Q001', 'Q002', 
-    # 'Q003', 'Q004', 
-    # 'Q005', 
-    # 'Q006', 
-    # 'Q007', 'Q008', 'Q009', 'Q010', 
-    # 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
-    # 'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
+#     'TP_FAIXA_ETARIA', 
+#     'TP_SEXO', 
+#     'TP_COR_RACA', 
+#     'TP_ESCOLA', 
+#     'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
+#     'SG_UF_PROVA', 'TP_LINGUA', 
+#     'Q001', 'Q002', 
+#     'Q003', 'Q004', 
+#     'Q005', 
+#     'Q006', 
+#     'Q007', 'Q008', 'Q009', 'Q010', 
+#     'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
+#     'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
 # ]
 
-def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel):
+colFinais = [
+    'NOTA_TRANS', 'MAX_ESC', 'MAX_OCUP', 'RENDA_PERCAP_TRANS', 'ESCOLA', 'ASP_PO'
+]
+
+def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel, abreviacaoMetrica):
     plt.figure()
     plt.plot(intervaloK, metrica, marker='o')
     plt.axvline(melhorK, linestyle='--', alpha=0.7, color='red', label=f'Melhor K = {melhorK}')
@@ -62,7 +67,7 @@ def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel):
     plt.grid(True, linestyle='--', alpha=0.6)
     plt.legend()
     plt.tight_layout()
-    plt.savefig(f"grafico{titulo}.png", dpi=500, bbox_inches='tight')
+    plt.savefig(f"grafico_{abreviacaoMetrica}.png", dpi=500, bbox_inches='tight')
     plt.close()
 
 def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
@@ -114,28 +119,33 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
 
     plt.tight_layout()
     
-    plt.savefig(f"graficoSilhouetteDetalhado.png", dpi=500, bbox_inches='tight')
+    plt.savefig(f"grafico_Silhoueta_detalhado.png", dpi=500, bbox_inches='tight')
     plt.close()
 
-def kMeansTestMetrics(df, colNumericas):
+def kMeansTestMetrics(df, colFinais):
     
-    # df_sample = df.sample(n=10000, random_state=42)
+    df_sample = df.sample(n=10000, random_state=42)
 
-    df = df.dropna(subset=colNumericas)
-    X = df[colNumericas]
+    # df = df.dropna(subset=colNumericas)
+    # X = df[colNumericas]
     
-    # df_sample = df_sample.dropna(subset=colNumericas)
-    # X = df_sample[colNumericas]
+    df_sample = df_sample.dropna(subset=colFinais)
+    X = df_sample[colFinais]
 
     # APENAS NOTAS
-    scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
-    X_scaled = scaler.fit_transform(X)
+    # scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
+    # X_scaled = scaler.fit_transform(X)
+
+    # cat_pipeline = Pipeline(steps=[
+    #     ('encoder', OrdinalEncoder()),
+    #     ('scaler', MinMaxScaler())  
+    # ])
 
     # NOTAS + CATEGORICAS
     # preprocessor = ColumnTransformer(
     #     transformers=[
     #         ('num', QuantileTransformer(output_distribution='uniform', random_state=42), colNumericas),
-    #         ('cat', OneHotEncoder(handle_unknown='ignore', sparse_output=False), colCategoricas)
+    #         ('cat', cat_pipeline, colCategoricas)
     #         # ('cat', Pipeline(steps=[
     #         #     ('ordinal', OrdinalEncoder()),
     #         #     ('scaler', MinMaxScaler())
@@ -143,6 +153,7 @@ def kMeansTestMetrics(df, colNumericas):
     #     ]
     # )
     # X_scaled = preprocessor.fit_transform(X)
+    X_scaled = df_sample[colFinais].values
 
     plotSilhouetteAnalysis(X_scaled, [2, 3, 4, 5])
 
@@ -156,7 +167,7 @@ def kMeansTestMetrics(df, colNumericas):
     KRangeOthers = range(2, maxClusters)
 
     for k in KRangeElbow:
-        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000)
+        kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000, verbose=1)
         labels = kmeans.fit_predict(X_scaled)
 
         inertiaScore = kmeans.inertia_
@@ -181,19 +192,19 @@ def kMeansTestMetrics(df, colNumericas):
         dbi.append(dbiScore)        
         calinski.append(ichScore)
 
-    best_k = 2
-    plotGrafico(inertia, best_k, KRangeElbow, "Método Elbow", "Número de Clusters (K)", "Inertia")
+    best_k = 1
+    plotGrafico(inertia, best_k, KRangeElbow, "Método Elbow", "Número de Clusters (K)", "Inertia", "Elbow")
 
     best_k_s = KRangeOthers[silhouette.index(max(silhouette))]
-    plotGrafico(silhouette, best_k_s, KRangeOthers, "Coeficiente de Silhueta", "Número de Clusters (K)", "Score")
+    plotGrafico(silhouette, best_k_s, KRangeOthers, "Coeficiente de Silhueta", "Número de Clusters (K)", "Score", "Silhoueta")
     
     best_k_dbi = KRangeOthers[dbi.index(min(dbi))]
-    plotGrafico(dbi, best_k_dbi, KRangeOthers, "Davies-Bouldin Index", "Número de Clusters (K)", "DBI")
+    plotGrafico(dbi, best_k_dbi, KRangeOthers, "Davies-Bouldin Index", "Número de Clusters (K)", "DBI", "DBI")
 
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
-    plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score")
+    plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score", "CHI")
 
-kMeansTestMetrics(df, colNumericas)
+kMeansTestMetrics(df, colFinais)
 
 def kMeansBestK(df, colNumericas):
 
