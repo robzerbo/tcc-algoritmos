@@ -87,10 +87,16 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
 
     for ax, n_clusters in zip(axes, range_n_clusters):
 
-        kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=20, max_iter=2000)
-        cluster_labels = kmeans.fit_predict(X_scaled)
+        kmodes = KModes(
+            n_clusters=n_clusters,
+            init='Huang',
+            n_init=10,
+            verbose=1,
+            random_state=42
+        )
+        cluster_labels = kmodes.fit_predict(X_scaled)
 
-        silhouette_avg = silhouette_score(X_scaled, cluster_labels)
+        silhouette_avg = silhouette_score(X_scaled, cluster_labels, metric='hamming')
         sample_silhouette_values = silhouette_samples(X_scaled, cluster_labels)
 
         y_lower = 10
