@@ -61,25 +61,25 @@ def renomeiaBase(nomeBase):
     # =========================
 
     df['ESC_PAI'] = df['ESC_PAI'].replace({
-        'A': 'NAO_E',
-        'B': 'NAO_COMP_4_EF', 
-        'C': 'NAO_COMP_8_EF', 
-        'D': 'NAO_COMP_EM', 
-        'E': 'NAO_COMP_FACUL', 
-        'F': 'NAO_COMP_POS', 
-        'G': 'COMP_POS', 
-        'H': 'NS', 
+        'A': '0_NAO_E',
+        'B': '1_NAO_COMP_4_EF', 
+        'C': '2_NAO_COMP_8_EF', 
+        'D': '3_NAO_COMP_EM', 
+        'E': '4_NAO_COMP_FACUL', 
+        'F': '5_NAO_COMP_POS', 
+        'G': '6_COMP_POS', 
+        'H': '7_NS', 
     })
 
     df['ESC_MAE'] = df['ESC_MAE'].replace({
-        'A': 'NAO_E',
-        'B': 'NAO_COMP_4_EF', 
-        'C': 'NAO_COMP_8_EF', 
-        'D': 'NAO_COMP_EM', 
-        'E': 'NAO_COMP_FACUL', 
-        'F': 'NAO_COMP_POS', 
-        'G': 'COMP_POS', 
-        'H': 'NS', 
+        'A': '0_NAO_E',
+        'B': '1_NAO_COMP_4_EF', 
+        'C': '2_NAO_COMP_8_EF', 
+        'D': '3_NAO_COMP_EM', 
+        'E': '4_NAO_COMP_FACUL', 
+        'F': '5_NAO_COMP_POS', 
+        'G': '6_COMP_POS', 
+        'H': '7_NS', 
     })
 
     df['OCUP_PAI'] = df['OCUP_PAI'].replace({
@@ -87,7 +87,8 @@ def renomeiaBase(nomeBase):
         'B': 'G2', 
         'C': 'G3', 
         'D': 'G4', 
-        'E': 'G5'
+        'E': 'G5',
+        'F': 'NS'
     })
 
     df['OCUP_MAE'] = df['OCUP_MAE'].replace({
@@ -95,18 +96,19 @@ def renomeiaBase(nomeBase):
         'B': 'G2', 
         'C': 'G3', 
         'D': 'G4', 
-        'E': 'G5'
+        'E': 'G5',
+        'F': 'NS'
     })
 
     df['FAIXA_ETARIA'] = df['FAIXA_ETARIA'].replace({
-        '1': 'MENOR_17',
-        '2': '17',
-        '3': '18',
-        '4': '19',
-        '5': '20',
-        '6': '21_23',
-        '7': '24_30',
-        '8': 'MAIOR_31',
+        '1': '0_17<',
+        '2': '1_17',
+        '3': '2_18',
+        '4': '3_19',
+        '5': '4_20',
+        '6': '5_21_23',
+        '7': '6_24_30',
+        '8': '7_31>',
     })
 
     df['ESTADO_CIVIL'] = df['ESTADO_CIVIL'].replace({
@@ -154,11 +156,11 @@ def renomeiaBase(nomeBase):
     })
 
     df['RENDA'] = df['RENDA'].replace({
-        '0': '0_1_SM',
-        '1': '1_3_SM',
-        '2': '3_5_SM',
-        '3': '5_15_SM',
-        '4': '15_OU_MAIS_SM'
+        '0': '0_0_1_SM',
+        '1': '1_1_3_SM',
+        '2': '2_3_5_SM',
+        '3': '3_5_15_SM',
+        '4': '4_15_OU_MAIS_SM'
     })
 
     df['EMPREG_DOM'] = df['EMPREG_DOM'].replace({
@@ -305,7 +307,9 @@ def renomeiaBase(nomeBase):
         nomeBase+"_RENOMEADA.csv",
         sep=';',
         index=False,
-        encoding='utf-8'
+        encoding='latin1'
     )
 
     print("Arquivo salvo com sucesso!")
+
+# renomeiaBase('BASE_COMPLETA_DP')
