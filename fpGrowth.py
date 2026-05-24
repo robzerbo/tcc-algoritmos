@@ -7,7 +7,7 @@ import gc
 # CONFIGURAÇÕES 
 # ========================= 
 
-ARQUIVO = "BASE_C2_DP_RENOMEADA" 
+ARQUIVO = "BASE_C1_DP_RENOMEADA" 
 SUPPORT = 0.1
 CONFIDENCE = 0.7 
 LIFT = 1.5
@@ -122,7 +122,7 @@ gc.collect()
 
 print("Rodando FP-Growth...") 
 
-frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True, max_len=3) 
+frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True) 
 
 print("Itemsets encontrados:", len(frequent_items)) 
 print("---") 

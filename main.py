@@ -5,13 +5,7 @@ from distribuicaoPorCluster import separaClusters, divideBase, geraFrequenciaAtr
 from entropiaShannon import entropiaShannonPorAtributo
 from renomearColunasEValores import renomeiaBase
 
-BASE = 'M_FILTRADO'
-
-df = pd.read_csv(
-    BASE+'.csv',
-    encoding='latin1',
-    sep=';',
-)
+BASE = 'M'
 
 def abreBase(nomeBase):
     df = pd.read_csv(
@@ -21,6 +15,8 @@ def abreBase(nomeBase):
     )
     
     return df
+
+df = abreBase(BASE)
 
 
 def aplicarFiltragem(df):
@@ -78,7 +74,6 @@ def aplicarFiltragem(df):
 
     return df
 
-
 def aplicarAgrupamento(df):
     # ==============================================================================================================
     colNumericas = [
@@ -86,7 +81,7 @@ def aplicarAgrupamento(df):
     ]
 
     # 5. Aplicação do algoritmo K-means com as notas das 5 avaliações
-    df = kMeans(df, 3, colNumericas)
+    df = kMeans(df, 2, colNumericas)
 
     # 5.1 Calcula a média das notas, categoriza ela em 3 quantis de mesma quantidade e remove as notas numéricas usadas no Kmeans
     df = categorizaNota1(df, colNumericas)
@@ -126,23 +121,24 @@ def aplicarAgrupamento(df):
         sep=';',
     )
 
-    df2 = pd.read_csv(
-        'BASE_C2.csv',
-        encoding='latin1',
-        sep=';',
-    )
+    # df2 = pd.read_csv(
+    #     'BASE_C2.csv',
+    #     encoding='latin1',
+    #     sep=';',
+    # )
 
     # divide a base de acordo com a quantidade de clusters para análise individual de regras de associação
     divideBase(df0, 'BASE_C0', colunasB1, colunasB2)
     divideBase(df1, 'BASE_C1', colunasB1, colunasB2)
-    divideBase(df2, 'BASE_C2', colunasB1, colunasB2)
+    # divideBase(df2, 'BASE_C2', colunasB1, colunasB2)
     # Separa a base completa para fazer análise de crammer's v
     divideBase(df, 'BASE_COMPLETA', colunasB1 + ['CLUSTER'], colunasB2)
 
     # Renomeia as bases com dados pessoais (DP) para melhor legibilidade
     renomeiaBase('BASE_C0_DP')
     renomeiaBase('BASE_C1_DP')
-    renomeiaBase('BASE_C2_DP')
+    # renomeiaBase('BASE_C2_DP')
+    renomeiaBase('BASE_COMPLETA_DP')
 
 def calculaEntrShannon():
     
@@ -173,6 +169,6 @@ def calculaEntrShannon():
     entropiaShannonPorAtributo(df0, BASE2)
 
 
-# df = aplicarFiltragem(df)
-aplicarAgrupamento(df)
+df = aplicarFiltragem(df)
+# aplicarAgrupamento(df)
 # calculaEntrShannon()
