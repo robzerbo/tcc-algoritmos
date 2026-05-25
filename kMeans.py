@@ -56,6 +56,16 @@ colFinais = [
     'NOTA_TRANS', 'MAX_ESC', 'MAX_OCUP', 'RENDA_PERCAP_TRANS', 'ESCOLA', 'ASP_PO'
 ]
 
+def gera_colunas():
+        return (
+            [f'P_Q{i}_LC' for i in range(1, 46)] +
+            [f'P_Q{i}_CH' for i in range(46, 91)] +
+            [f'P_Q{i}_CN' for i in range(91, 136)] +
+            [f'P_Q{i}_MT' for i in range(136, 181)]
+        )
+
+colunasQ = gera_colunas()
+
 def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel, abreviacaoMetrica):
     plt.figure()
     plt.plot(intervaloK, metrica, marker='o')
@@ -122,15 +132,15 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
     plt.savefig(f"grafico_Silhoueta_detalhado.png", dpi=500, bbox_inches='tight')
     plt.close()
 
-def kMeansTestMetrics(df, colFinais):
+def kMeansTestMetrics(df, colunasQ):
     
     df_sample = df.sample(n=10000, random_state=42)
 
     # df = df.dropna(subset=colNumericas)
     # X = df[colNumericas]
     
-    df_sample = df_sample.dropna(subset=colFinais)
-    X = df_sample[colFinais]
+    df_sample = df_sample.dropna(subset=colunasQ)
+    # X = df_sample[colunasQ]
 
     # APENAS NOTAS
     # scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
@@ -153,7 +163,7 @@ def kMeansTestMetrics(df, colFinais):
     #     ]
     # )
     # X_scaled = preprocessor.fit_transform(X)
-    X_scaled = df_sample[colFinais].values
+    X_scaled = df_sample[colunasQ].values
 
     plotSilhouetteAnalysis(X_scaled, [2, 3, 4, 5])
 
@@ -204,7 +214,7 @@ def kMeansTestMetrics(df, colFinais):
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
     plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score", "CHI")
 
-kMeansTestMetrics(df, colFinais)
+# kMeansTestMetrics(df, colunasQ)
 
 def kMeansBestK(df, colNumericas):
 

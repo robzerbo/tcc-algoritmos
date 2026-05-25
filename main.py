@@ -5,7 +5,7 @@ from distribuicaoPorCluster import separaClusters, divideBase, geraFrequenciaAtr
 from entropiaShannon import entropiaShannonPorAtributo
 from renomearColunasEValores import renomeiaBase
 
-BASE = 'M'
+BASE = 'M_FILTRADO_KMODES_2'
 
 def abreBase(nomeBase):
     df = pd.read_csv(
@@ -81,7 +81,7 @@ def aplicarAgrupamento(df):
     ]
 
     # 5. Aplicação do algoritmo K-means com as notas das 5 avaliações
-    df = kMeans(df, 2, colNumericas)
+    # df = kMeans(df, 2, colNumericas)
 
     # 5.1 Calcula a média das notas, categoriza ela em 3 quantis de mesma quantidade e remove as notas numéricas usadas no Kmeans
     df = categorizaNota1(df, colNumericas)
@@ -169,6 +169,6 @@ def calculaEntrShannon():
     entropiaShannonPorAtributo(df0, BASE2)
 
 
-df = aplicarFiltragem(df)
-# aplicarAgrupamento(df)
+# df = aplicarFiltragem(df)
+aplicarAgrupamento(df)
 # calculaEntrShannon()

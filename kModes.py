@@ -28,14 +28,6 @@ df = pd.read_csv(
     encoding="latin1"
 )
 
-colNumericas = [
-    'NU_NOTA_MT',
-    'NU_NOTA_CN',
-    'NU_NOTA_CH',
-    'NU_NOTA_LC',
-    'NU_NOTA_REDACAO'
-]
-
 def gera_colunas():
         return (
             [f'P_Q{i}_LC' for i in range(1, 46)] +
@@ -45,26 +37,6 @@ def gera_colunas():
         )
 
 colunasQ = gera_colunas()
-
-# colCategoricas = [
-#     'TP_FAIXA_ETARIA', 
-#     'TP_SEXO', 
-#     'TP_COR_RACA', 
-#     'TP_ESCOLA', 
-#     'TP_ST_CONCLUSAO', 'TP_ANO_CONCLUIU', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
-#     'SG_UF_PROVA', 'TP_LINGUA', 
-#     'Q001', 'Q002', 
-#     'Q003', 'Q004', 
-#     'Q005', 
-#     'Q006', 
-#     'Q007', 'Q008', 'Q009', 'Q010', 
-#     'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 
-#     'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
-# ]
-
-# colFinais = [
-#     'NOTA_TRANS', 'MAX_ESC', 'MAX_OCUP', 'RENDA_PERCAP_TRANS', 'ESCOLA', 'ASP_PO'
-# ]
 
 def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel, abreviacaoMetrica):
     plt.figure()
@@ -248,6 +220,21 @@ def kModesTestMetrics(df, colunasQ):
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
     plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score", "CHI")
 
-kModesTestMetrics(df, colunasQ)
+# kModesTestMetrics(df, colunasQ)
 
-    
+def kModesBestK(df, colunasQ):
+
+    df_model = df.dropna(subset=colunasQ).copy()
+    X = df_model[colunasQ]
+
+    best_k = 2
+
+    kmodes = KModes(n_clusters=best_k, random_state=42, n_init=20, max_iter=2000)
+    df_model['CLUSTER'] = kmodes.fit_predict(X)
+
+    df['CLUSTER'] = None
+    df.loc[df_model.index, 'CLUSTER'] = df_model['CLUSTER']
+
+    df.to_csv(BASE+'_KMB'+str(best_k)+'.csv', sep=';', index=False)
+
+# kModesBestK(df, colunasQ)

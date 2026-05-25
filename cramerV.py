@@ -4,7 +4,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from scipy.stats import chi2_contingency
 
-BASE = 'BASE_C2_DP_RENOMEADA'
+BASE = 'BASE_COMPLETA_DP_RENOMEADA'
 
 df = pd.read_csv(BASE+".csv", sep=";", encoding="latin1", dtype=str, low_memory=False)
 
