@@ -312,4 +312,4 @@ def renomeiaBase(nomeBase):
 
     print("Arquivo salvo com sucesso!")
 
-# renomeiaBase('BASE_COMPLETA_DP')
+renomeiaBase('base_clusterizada')

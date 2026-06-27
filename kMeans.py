@@ -20,21 +20,21 @@ from kmodes.kmodes import KModes
 sns.set(style="whitegrid", font_scale=1.2)
 plt.rcParams["figure.figsize"] = (8, 5)
 
-BASE = 'M_FILTRADO'
+BASE = 'matriz_aluno_competencia'
 
-df = pd.read_csv(
-    BASE+".csv", 
-    sep=";", 
-    encoding="latin1"
-)
+# df = pd.read_csv(
+#     BASE+".csv", 
+#     sep=";", 
+#     encoding="latin1"
+# )
 
-colNumericas = [
-    'NU_NOTA_MT',
-    'NU_NOTA_CN',
-    'NU_NOTA_CH',
-    'NU_NOTA_LC',
-    'NU_NOTA_REDACAO'
-]
+# colNumericas = [
+#     'NU_NOTA_MT',
+#     'NU_NOTA_CN',
+#     'NU_NOTA_CH',
+#     'NU_NOTA_LC',
+#     'NU_NOTA_REDACAO'
+# ]
 
 # colCategoricas = [
 #     'TP_FAIXA_ETARIA', 
@@ -52,9 +52,9 @@ colNumericas = [
 #     'Q021', 'Q022', 'Q023', 'Q024', 'Q025'
 # ]
 
-colFinais = [
-    'NOTA_TRANS', 'MAX_ESC', 'MAX_OCUP', 'RENDA_PERCAP_TRANS', 'ESCOLA', 'ASP_PO'
-]
+# colFinais = [
+#     'NOTA_TRANS', 'MAX_ESC', 'MAX_OCUP', 'RENDA_PERCAP_TRANS', 'ESCOLA', 'ASP_PO'
+# ]
 
 def gera_colunas():
         return (
@@ -65,6 +65,13 @@ def gera_colunas():
         )
 
 colunasQ = gera_colunas()
+
+col = [
+    "LC_C1","LC_C2","LC_C3","LC_C4","LC_C5","LC_C6","LC_C7","LC_C8","LC_C9",
+    "CH_C1","CH_C2","CH_C3","CH_C4","CH_C5","CH_C6",
+    "CN_C1","CN_C2","CN_C3","CN_C4","CN_C5","CN_C6","CN_C7","CN_C8",
+    "MT_C1","MT_C2","MT_C3","MT_C4","MT_C5","MT_C6","MT_C7"
+]
 
 def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel, abreviacaoMetrica):
     plt.figure()
@@ -134,7 +141,11 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
 
 def kMeansTestMetrics(df, colunasQ):
     
-    df_sample = df.sample(n=10000, random_state=42)
+    print("Análise de Métricas para K-Means")
+
+    print("Iniciando tratamento de dados...")
+
+    df_sample = df.sample(n=100000, random_state=42)
 
     # df = df.dropna(subset=colNumericas)
     # X = df[colNumericas]
@@ -165,7 +176,11 @@ def kMeansTestMetrics(df, colunasQ):
     # X_scaled = preprocessor.fit_transform(X)
     X_scaled = df_sample[colunasQ].values
 
+    print("Dados tratados, iniciando análise de métricas...")
+
     plotSilhouetteAnalysis(X_scaled, [2, 3, 4, 5])
+
+    print("Análise de Silhouette detalhada concluída.")
 
     inertia = []
     silhouette = []
@@ -181,9 +196,11 @@ def kMeansTestMetrics(df, colunasQ):
         labels = kmeans.fit_predict(X_scaled)
 
         inertiaScore = kmeans.inertia_
-        print(f"K={k} Inertia: {inertia}")
+        print(f"K={k} Inertia: {inertiaScore}")
         
         inertia.append(inertiaScore)
+    
+    print("Análise de Inertia concluída.")
     
     for k in KRangeOthers:
         kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000)
@@ -202,6 +219,8 @@ def kMeansTestMetrics(df, colunasQ):
         dbi.append(dbiScore)        
         calinski.append(ichScore)
 
+    print("Análise de métricas concluída.")
+    
     best_k = 1
     plotGrafico(inertia, best_k, KRangeElbow, "Método Elbow", "Número de Clusters (K)", "Inertia", "Elbow")
 
@@ -214,7 +233,7 @@ def kMeansTestMetrics(df, colunasQ):
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
     plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score", "CHI")
 
-# kMeansTestMetrics(df, colunasQ)
+# kMeansTestMetrics(df, col)
 
 def kMeansBestK(df, colNumericas):
 
@@ -222,10 +241,10 @@ def kMeansBestK(df, colNumericas):
     # X = df_model[colNumericas]
 
     df_model = df.dropna(subset=colNumericas).copy()
-    X = df_model[colNumericas]
+    X = df_model[colNumericas].values
 
-    scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
-    X_scaled = scaler.fit_transform(X)
+    # scaler = QuantileTransformer(output_distribution='uniform', random_state=42)
+    # X_scaled = scaler.fit_transform(X)
 
     # preprocessor = ColumnTransformer(
     #     transformers=[
@@ -238,7 +257,8 @@ def kMeansBestK(df, colNumericas):
     best_k = 2
 
     kmeans = KMeans(n_clusters=best_k, random_state=42, n_init=20, max_iter=2000)
-    df_model['CLUSTER'] = kmeans.fit_predict(X_scaled)
+    # df_model['CLUSTER'] = kmeans.fit_predict(X_scaled)
+    df_model['CLUSTER'] = kmeans.fit_predict(X)
 
     # cria a coluna no DB original
     df['CLUSTER'] = None
@@ -308,7 +328,7 @@ def kMeansBestK(df, colNumericas):
     # plt.tight_layout()
     # plt.show()
 
-# kMeansBestK(df, colNumericas)
+# kMeansBestK(df, col)
 
 def kMeans(df, k, colNumericas):
 

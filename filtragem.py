@@ -1246,14 +1246,14 @@ colunasMapeamento = [
 
 # ==============================================================================================================
 # Abertura da base
-nome_base = 'BASE_C0_DP'
+nome_base = 'base_clusterizada_RENOMEADA'
 
-# df = pd.read_csv(
-#     nome_base+'.csv',
-#     encoding='latin1',
-#     sep=';',
-#     chunksize=600000
-# )
+df = pd.read_csv(
+    nome_base+'.csv',
+    encoding='latin1',
+    sep=';',
+    # chunksize=600000
+)
 
 # print(df.columns.to_list())
 # ==============================================================================================================
@@ -1312,3 +1312,5 @@ colInteressante = [
 # removeColunasChunk(df, colFreq)
 
 # reonomeiaColunas(df)
+
+categorizaNota2(df)

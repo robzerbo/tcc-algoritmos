@@ -5,7 +5,7 @@ from distribuicaoPorCluster import separaClusters, divideBase, geraFrequenciaAtr
 from entropiaShannon import entropiaShannonPorAtributo
 from renomearColunasEValores import renomeiaBase
 
-BASE = 'M_FILTRADO_KMODES_2'
+BASE = 'M'
 
 def abreBase(nomeBase):
     df = pd.read_csv(
@@ -44,6 +44,8 @@ def aplicarFiltragem(df):
         'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
         'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
         'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
+        # Questões anuladas
+        'P_Q161_MT', 'P_Q164_MT'
     ]
 
     # 1 - Filtrar a base retirando registros e atributos que não serão úteis
@@ -169,6 +171,6 @@ def calculaEntrShannon():
     entropiaShannonPorAtributo(df0, BASE2)
 
 
-# df = aplicarFiltragem(df)
-aplicarAgrupamento(df)
+df = aplicarFiltragem(df)
+# aplicarAgrupamento(df)
 # calculaEntrShannon()

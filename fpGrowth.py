@@ -7,18 +7,67 @@ import gc
 # CONFIGURAÇÕES 
 # ========================= 
 
-ARQUIVO = "BASE_C1_DP_RENOMEADA" 
-SUPPORT = 0.1
+ARQUIVO = "M_FILTRADO" 
+SUPPORT = 0.2
 CONFIDENCE = 0.7 
-LIFT = 1.5
-CROSS_SUPPORT_THRESHOLD = 0.3
-MAX_FREQ = 0.85
+LIFT = 1.0
+CROSS_SUPPORT_THRESHOLD = 0.01
+MAX_FREQ = 0.80
 
 # ========================= 
 # 1. LEITURA 
 # ========================= 
 
 df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1', dtype=str, low_memory=False) 
+
+colunasQ = ['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH', 'P_Q157_MT', 'P_Q16_LC', 'P_Q143_MT', 'P_Q58_CH']
+# 'P_Q5_LC' -> retirada por envolver ingles/espanhol
+
+df = df[colunasQ].copy()
+
+# df = df.drop(columns=[
+#     'Unnamed: 0',
+#     'FAIXA_ETARIA', 
+#     'SEXO', 
+#     'ESTADO_CIVIL', 
+#     'COR_RACA', 
+#     'NACIONALIDADE', 
+#     'ESCOLA', 
+#     'REG_PROVA', 
+#     'LINGUA',
+#     'ESC_PAI',
+#     'ESC_MAE',
+#     'OCUP_PAI',
+#     'OCUP_MAE',
+#     'QT_MORAD',
+#     'RENDA',
+#     'EMPREG_DOM',
+#     'BANHEIRO',
+#     'QUARTO',
+#     'CARRO',
+#     'MOTO',
+#     'GELADEIRA',
+#     'FREEZER',
+#     'MAQ_LAV_ROUPA',
+#     'MAQ_SEC_ROUPA',
+#     'MICRO_ONDAS',
+#     'MAQ_LAV_LOUCA',
+#     'ASP_PO',
+#     'TV_CORES',
+#     'AP_DVD',
+#     'TV_ASSIN',
+#     'CELULAR',
+#     'TEL_FIXO',
+#     'COMPUTADOR',
+#     'INTERNET'
+#     # 'NU_NOTA_CN',
+#     # 'NU_NOTA_CH',
+#     # 'NU_NOTA_LC',
+#     # 'NU_NOTA_MT',
+#     # 'NU_NOTA_REDACAO'
+# ])
+
+# df = df[~df['CLUSTER'].isin(['-1', '0'])].copy()
 
 print("Dados carregados:", df.shape) 
 print("---") 
@@ -27,21 +76,23 @@ print("---")
 # 2. FILTRAGEM DE VARIÁVEIS (BAIXA VARIÂNCIA / ALTA FREQUÊNCIA)
 # ========================= 
 
-print(f"Filtrando colunas com valores acima de {MAX_FREQ*100}% de frequência...")
+['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH']
 
-colunas_antes = df.columns.tolist()
-colunas_para_remover = []
+# print(f"Filtrando colunas com valores acima de {MAX_FREQ*100}% de frequência...")
 
-for col in df.columns:
-    maior_frequencia_relativa = df[col].value_counts(normalize=True).max()
+# colunas_antes = df.columns.tolist()
+# colunas_para_remover = []
+
+# for col in df.columns:
+#     maior_frequencia_relativa = df[col].value_counts(normalize=True).max()
     
-    if maior_frequencia_relativa > MAX_FREQ:
-        colunas_para_remover.append(col)
+#     if maior_frequencia_relativa > MAX_FREQ:
+#         colunas_para_remover.append(col)
 
-df = df.drop(columns=colunas_para_remover)
+# df = df.drop(columns=colunas_para_remover)
 
-print(f"Colunas removidas: {colunas_para_remover}")
-print(f"Total removidas: {len(colunas_para_remover)}")
+# print(f"Colunas removidas: {colunas_para_remover}")
+# print(f"Total removidas: {len(colunas_para_remover)}")
 print(f"Colunas restantes: {df.shape[1]}")
 print("---")
 
@@ -60,8 +111,45 @@ print("---")
 
 print("Transformando atributos em itens na forma (col=valor) ")
 
-transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
+# transactions = df.astype(str).apply( lambda row: [f"{col}={row[col]}" for col in colunas_cat], axis=1 ).tolist() 
 
+# separar questões e atributos
+colunas_questoes = [
+    col for col in colunas_cat
+    if col.startswith('P_Q')
+]
+
+colunas_atributos = [
+    col for col in colunas_cat
+    if not col.startswith('P_Q')
+]
+
+
+transactions = []
+
+for _, row in df.iterrows():
+
+    itens = []
+
+    # Questões: somente acertos
+    for col in colunas_questoes:
+        if row[col] == '1':
+            itens.append(col)
+
+    # Demais atributos: mantém valor
+    for col in colunas_atributos:
+        itens.append(f"{col}={row[col]}")
+
+    transactions.append(itens)
+
+
+todos_itens = set()
+
+for transacao in transactions:
+    todos_itens.update(transacao)
+
+print(todos_itens)
+print("Quantidade de itens:", len(todos_itens))
 
 # for col in df_items.columns:
 #     df_items[col] = col + "=" + df_items[col].astype(str)
@@ -141,17 +229,17 @@ print("Regras geradas:", len(rules))
 # 7. RETIRAR REGRAS COM RISCO DE PADRÃO CROSS-SUPPORT 
 # ========================= 
 
-def cross_support_ratio(row, suportes):
-    itens = list(row['antecedents']) + list(row['consequents'])
+# def cross_support_ratio(row, suportes):
+#     itens = list(row['antecedents']) + list(row['consequents'])
     
-    valores = [suportes.get(item, 0) for item in itens]
+#     valores = [suportes.get(item, 0) for item in itens]
     
-    if len(valores) == 0:
-        return 0
+#     if len(valores) == 0:
+#         return 0
     
-    return min(valores) / max(valores)
+#     return min(valores) / max(valores)
 
-rules['cross_support'] = rules.apply(lambda row: cross_support_ratio(row, suportes), axis=1)
+# rules['cross_support'] = rules.apply(lambda row: cross_support_ratio(row, suportes), axis=1)
 
 # ========================= 
 # 8. FILTRAR MELHORES REGRAS 
@@ -160,11 +248,12 @@ rules['cross_support'] = rules.apply(lambda row: cross_support_ratio(row, suport
 rules = rules[ 
     (rules['lift'] > LIFT) &
     (rules['confidence'] > CONFIDENCE) 
-    &
-    (rules['cross_support'] >= CROSS_SUPPORT_THRESHOLD)
+    # &
+    # (rules['cross_support'] >= CROSS_SUPPORT_THRESHOLD)
 ] 
 
-print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE} // Cross-support > {CROSS_SUPPORT_THRESHOLD}:", len(rules)) 
+# print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE} // Cross-support > {CROSS_SUPPORT_THRESHOLD}:", len(rules)) 
+print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE}", len(rules)) 
 print("---") 
 
 rules['antecedents'] = rules['antecedents'].apply(lambda x: ', '.join(sorted(x))) 
@@ -174,60 +263,61 @@ rules['consequents'] = rules['consequents'].apply(lambda x: ', '.join(sorted(x))
 # 9. DEDUPLICAÇÃO: ANTECEDENTE E CONSEQUENTE
 # ========================= 
 
-def normalizaRegra(row):
-    itens = row["antecedents"] + ", " + row["consequents"]
+# def normalizaRegra(row):
+#     itens = row["antecedents"] + ", " + row["consequents"]
     
-    itens_lista = [i.strip() for i in itens.split(",")]
+#     itens_lista = [i.strip() for i in itens.split(",")]
     
-    itens_lista.sort()
+#     itens_lista.sort()
     
-    return tuple(itens_lista)
+#     return tuple(itens_lista)
 
-rules["regraNormalizada"] = rules.apply(normalizaRegra, axis=1)
+# rules["regraNormalizada"] = rules.apply(normalizaRegra, axis=1)
 
-rules = (
-    rules.sort_values("lift", ascending=False) 
-    .drop_duplicates(subset="regraNormalizada", keep="first")
-)
+# rules = (
+#     rules.sort_values("lift", ascending=False) 
+#     .drop_duplicates(subset="regraNormalizada", keep="first")
+# )
 
-print("Quantidade de regras após remoção das que tem conjunto de antecedentes e consequentes iguais:", len(rules)) 
-print("---") 
+# print("Quantidade de regras após remoção das que tem conjunto de antecedentes e consequentes iguais:", len(rules)) 
+# print("---") 
 
 # =========================
 # 10. DEDUPLICAÇÃO: MESMO ANTECEDENTE
 # =========================
 
-rules['ant_set'] = rules['antecedents'].apply(lambda x: frozenset(x.split(', ')))
-rules['con_set'] = rules['consequents'].apply(lambda x: frozenset(x.split(', ')))
+# rules['ant_set'] = rules['antecedents'].apply(lambda x: frozenset(x.split(', ')))
+# rules['con_set'] = rules['consequents'].apply(lambda x: frozenset(x.split(', ')))
 
-rules = (
-    rules.sort_values('lift', ascending=False)
-    .drop_duplicates(subset=['antecedents'], keep='first')
-    .reset_index(drop=True)
-)
+# rules = (
+#     rules.sort_values('lift', ascending=False)
+#     .drop_duplicates(subset=['antecedents'], keep='first')
+#     .reset_index(drop=True)
+# )
 
-print("Regras após deduplicação por antecedente:", len(rules))
-print("---")
+# print("Regras após deduplicação por antecedente:", len(rules))
+# print("---")
 
 # =========================
 # 11. DEDUPLICAÇÃO: MESMO CONSEQUENTE 
 # =========================
 
-rules = (
-    rules.sort_values('lift', ascending=False)
-    .drop_duplicates(subset=['consequents'], keep='first')
-    .reset_index(drop=True)
-)
+# rules = (
+#     rules.sort_values('lift', ascending=False)
+#     .drop_duplicates(subset=['consequents'], keep='first')
+#     .reset_index(drop=True)
+# )
 
-print("Regras após deduplicação por consequente:", len(rules))
-print("---")
+# print("Regras após deduplicação por consequente:", len(rules))
+# print("---")
 
-rules_notas = rules[ rules['consequents'].str.contains('NU_NOTA') ] 
-rulesNotasMat = rules[ rules['consequents'].str.contains('RESULT_MT_Q') ] 
+# rules_notas = rules[ rules['consequents'].str.contains('NU_NOTA') ] 
+# rulesNotasMat = rules[ rules['consequents'].str.contains('RESULT_MT_Q') ] 
 
 def sortAndSaveRules(rules, sortBy, saveName = 'RA'): 
     rules = rules.sort_values(by=sortBy, ascending=False) 
-    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift', 'cross_support']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
+    # rules[['antecedents', 'consequents', 'support', 'confidence', 'lift', 'cross_support']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
+    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
     print("Arquivo salvo: "+saveName+"_"+sortBy+".csv") 
 
 sortAndSaveRules(rules, 'lift', saveName='RA_'+ARQUIVO) 

@@ -20,7 +20,7 @@ from kmodes.kmodes import KModes
 sns.set(style="whitegrid", font_scale=1.2)
 plt.rcParams["figure.figsize"] = (8, 5)
 
-BASE = 'M_FILTRADO'
+BASE = 'matriz_aluno_competencia'
 
 df = pd.read_csv(
     BASE+".csv", 
@@ -28,15 +28,22 @@ df = pd.read_csv(
     encoding="latin1"
 )
 
-def gera_colunas():
-        return (
-            [f'P_Q{i}_LC' for i in range(1, 46)] +
-            [f'P_Q{i}_CH' for i in range(46, 91)] +
-            [f'P_Q{i}_CN' for i in range(91, 136)] +
-            [f'P_Q{i}_MT' for i in range(136, 181)]
-        )
+# def gera_colunas():
+#         return (
+#             [f'P_Q{i}_LC' for i in range(1, 46)] +
+#             [f'P_Q{i}_CH' for i in range(46, 91)] +
+#             [f'P_Q{i}_CN' for i in range(91, 136)] +
+#             [f'P_Q{i}_MT' for i in range(136, 181)]
+#         )
 
-colunasQ = gera_colunas()
+# colunasQ = gera_colunas()
+
+col = [
+    "LC_C1","LC_C2","LC_C3","LC_C4","LC_C5","LC_C6","LC_C7","LC_C8","LC_C9",
+    "CH_C1","CH_C2","CH_C3","CH_C4","CH_C5","CH_C6",
+    "CN_C1","CN_C2","CN_C3","CN_C4","CN_C5","CN_C6","CN_C7","CN_C8",
+    "MT_C1","MT_C2","MT_C3","MT_C4","MT_C5","MT_C6","MT_C7"
+]
 
 def plotGrafico(metrica, melhorK, intervaloK, titulo, xLabel, yLabel, abreviacaoMetrica):
     plt.figure()
@@ -112,7 +119,7 @@ def plotSilhouetteAnalysis(X_scaled, range_n_clusters):
 
 def kModesTestMetrics(df, colunasQ):
     
-    df_sample = df.sample(n=10000, random_state=42)
+    df_sample = df.sample(n=100000, random_state=42)
 
     # df = df.dropna(subset=colNumericas)
     # X = df[colNumericas]
@@ -143,7 +150,11 @@ def kModesTestMetrics(df, colunasQ):
     # X_scaled = preprocessor.fit_transform(X)
     # X_scaled = df_sample[colunasQ].values
 
+    print("Dados tratados, iniciando análise de métricas...")
+
     plotSilhouetteAnalysis(X, [2, 3, 4, 5])
+
+    print("Análise de Silhouette detalhada concluída.")
 
     inertia = []
     silhouette = []
@@ -181,6 +192,8 @@ def kModesTestMetrics(df, colunasQ):
 
         costs.append(cost)
     
+    print("Análise de Custo concluída.")
+
     for k in KRangeOthers:
         # kmeans = KMeans(n_clusters=k, random_state=42, n_init=20, max_iter=2000, verbose=1)
         # labels = kmeans.fit_predict(X_scaled)
@@ -208,6 +221,8 @@ def kModesTestMetrics(df, colunasQ):
         dbi.append(dbiScore)        
         calinski.append(ichScore)
 
+    print("Análise de métricas concluída.")
+
     best_k = 1
     plotGrafico(costs, best_k, KRangeElbow, "Método Elbow", "Número de Clusters (K)", "Cost", "Elbow")
 
@@ -220,7 +235,7 @@ def kModesTestMetrics(df, colunasQ):
     best_k_ch = KRangeOthers[calinski.index(max(calinski))]
     plotGrafico(calinski, best_k_ch, KRangeOthers, "Calinski-Harabasz Index", "Número de Clusters (K)", "Score", "CHI")
 
-# kModesTestMetrics(df, colunasQ)
+kModesTestMetrics(df, col)
 
 def kModesBestK(df, colunasQ):
 

@@ -14,13 +14,16 @@ sns.set(font_scale=1.1)
 # LEITURA
 # ==========================================
 
-BASE = 'BASE_COMPLETA_DP_RENOMEADA'
+BASE = 'base_clusterizada_RENOMEADA_CAT'
 
 df = pd.read_csv(
     BASE + ".csv",
     sep=";",
-    encoding="latin1"
+    encoding="latin1",
+    low_memory=False
 )
+
+df = df[df['CLUSTER'] != -1].copy()
 
 # atributos = [
 #     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_COR_RACA',
@@ -79,7 +82,7 @@ atributos = [
     'ESCOLA', 
     'REG_PROVA', 
     'LINGUA',
-    'DESEMPENHO',
+    'MEDIA_GERAL_CAT',
     'ESC_PAI',
     'ESC_MAE',
     'OCUP_PAI',
@@ -116,7 +119,7 @@ mapAtributos = {
     'ESCOLA': 'Tipo de Escola do Ensino Médio',
     'REG_PROVA': 'Estado que foi aplicado a prova',
     'LINGUA': 'Língua Estrangeira', 
-    'DESEMPENHO': 'Média das cinco avaliações',
+    'MEDIA_GERAL_CAT': 'Média das cinco avaliações',
     'ESC_PAI': 'Escolaridade do pai ou homem responsável',
     'ESC_MAE': 'Escolaridade da mãe ou mulher responsável',
     'OCUP_PAI': 'Ocupação do pai ou homem responsável',
