@@ -80,7 +80,7 @@ df = pd.read_csv(
         arquivo+'.csv',
         encoding='latin1',
         sep=';',
-        nrows=50000
+        # nrows=50000
     )
 
 df = df.dropna(subset=colunasQ)
@@ -94,7 +94,7 @@ X = df[colunasQ].values
 clusterer = hdbscan.HDBSCAN(
     min_cluster_size=30,
     min_samples=5,
-    metric= 'jaccard'
+    metric= 'euclidean',
 )
 
 labels = clusterer.fit_predict(X)

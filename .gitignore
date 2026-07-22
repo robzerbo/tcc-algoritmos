@@ -6,3 +6,5 @@
 *.odt
 *.pyc
 *.log
+*.csv#
+*.graphml

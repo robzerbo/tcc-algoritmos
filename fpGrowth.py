@@ -7,12 +7,12 @@ import gc
 # CONFIGURAÇÕES 
 # ========================= 
 
-ARQUIVO = "M_FILTRADO" 
-SUPPORT = 0.2
+ARQUIVO = "matriz_aluno_habilidade_conjuntivo" 
+SUPPORT = 0.15
 CONFIDENCE = 0.7 
-LIFT = 1.0
-CROSS_SUPPORT_THRESHOLD = 0.01
-MAX_FREQ = 0.80
+LIFT = 1.5
+# CROSS_SUPPORT_THRESHOLD = 0.01
+# MAX_FREQ = 0.80
 
 # ========================= 
 # 1. LEITURA 
@@ -20,8 +20,34 @@ MAX_FREQ = 0.80
 
 df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1', dtype=str, low_memory=False) 
 
-colunasQ = ['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH', 'P_Q157_MT', 'P_Q16_LC', 'P_Q143_MT', 'P_Q58_CH']
+# df = df.sample(frac=0.3, random_state=42)
+
+# colunasQ = ['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH', 'P_Q157_MT', 'P_Q16_LC', 'P_Q143_MT', 'P_Q58_CH']
 # 'P_Q5_LC' -> retirada por envolver ingles/espanhol
+
+# print(df.columns.tolist())
+
+# TODAS AS HABILIDADES
+# colunasQ = ['LC_H1', 'LC_H3', 'LC_H4', 'LC_H5', 'LC_H6', 'LC_H7', 'LC_H8', 'LC_H9', 'LC_H10', 'LC_H11', 'LC_H12', 'LC_H13', 'LC_H14', 'LC_H15', 'LC_H16', 'LC_H17', 'LC_H18', 'LC_H19', 'LC_H20', 'LC_H21', 'LC_H22', 'LC_H23', 'LC_H24', 'LC_H25', 'LC_H26', 'LC_H27', 'LC_H28', 'LC_H29', 'LC_H30', 'CH_H1', 'CH_H2', 'CH_H3', 'CH_H4', 'CH_H5', 'CH_H6', 'CH_H7', 'CH_H8', 'CH_H9', 'CH_H10', 'CH_H11', 'CH_H12', 'CH_H13', 'CH_H14', 'CH_H15', 'CH_H16', 'CH_H17', 'CH_H18', 'CH_H19', 'CH_H20', 'CH_H21', 'CH_H22', 'CH_H23', 'CH_H24', 'CH_H25', 'CH_H26', 'CH_H27', 'CH_H28', 'CH_H29', 'CH_H30', 'CN_H1', 'CN_H2', 'CN_H3', 'CN_H4', 'CN_H5', 'CN_H6', 'CN_H7', 'CN_H8', 'CN_H9', 'CN_H10', 'CN_H11', 'CN_H12', 'CN_H13', 'CN_H14', 'CN_H15', 'CN_H16', 'CN_H17', 'CN_H18', 'CN_H19', 'CN_H20', 'CN_H21', 'CN_H22', 'CN_H23', 'CN_H24', 'CN_H25', 'CN_H26', 'CN_H27', 'CN_H28', 'CN_H29', 'CN_H30', 'MT_H1', 'MT_H2', 'MT_H3', 'MT_H4', 'MT_H5', 'MT_H6', 'MT_H7', 'MT_H8', 'MT_H9', 'MT_H10', 'MT_H11', 'MT_H12', 'MT_H13', 'MT_H14', 'MT_H15', 'MT_H16', 'MT_H17', 'MT_H18', 'MT_H19', 'MT_H20', 'MT_H21', 'MT_H22', 'MT_H23', 'MT_H24', 'MT_H25', 'MT_H26', 'MT_H27', 'MT_H28', 'MT_H29', 'MT_H30']
+
+# TOP 30 HABILIDADES MAIS CORRELACIONADAS - LÓGICA CONJUNTIVA
+# colunasQ = ["CH_H7", "CN_H12", "MT_H19", "CH_H25", "CH_H6", "MT_H20", "CH_H26", "LC_H27",
+#             "CH_H15", "MT_H11", "LC_H9", "MT_H2", "LC_H20", "CN_H11", "MT_H26",
+#             "LC_H26", "MT_H1", "CH_H24", "CH_H5", "LC_H11", "CH_H9", "MT_H25", "CH_H23", "CH_H2", "LC_H10"
+# ]
+colunasQ = ["CH_H7", "CH_H16", "CN_H12", "CH_H13", "MT_H19", "CH_H25", "CH_H6", "MT_H20", "CH_H26", "LC_H27",
+            "CH_H30", "CH_H15", "MT_H11", "LC_H9", "MT_H2", "LC_H20", "LC_H6", "CN_H11", "MT_H26", "LC_H7",
+            "LC_H26", "MT_H1", "CH_H24", "CH_H5", "LC_H11", "CH_H9", "MT_H25", "CH_H23", "CH_H2", "LC_H10"
+]
+
+# TOP 30 HABILIDADES MAIS CORRELACIONADAS - LÓGICA DISJUNTIVA 
+# colunasQ = [
+#     "CH_H13", "CH_H25", "CN_H12", "MT_H1", "MT_H11", "LC_H9", "MT_H26", "LC_H20", "LC_H8", "MT_H2",
+#     "CH_H16", "MT_H27", "CH_H7", "LC_H7", "MT_H20", "LC_H27", "CH_H26", "MT_H19", "MT_H6", "CN_H11", 
+#     "LC_H26", "CH_H24", "MT_H30", "MT_H25", "CH_H6", "CH_H30", "CH_H5", "MT_H17", "LC_H29", "CH_H11"
+# ]
+
+# colunasQ = ['CH_H7', 'CH_H16', 'CN_H12', 'CH_H13', 'MT_H19', 'CH_H6', 'MT_H20', 'CH_H26', 'LC_H27']
 
 df = df[colunasQ].copy()
 
@@ -76,7 +102,7 @@ print("---")
 # 2. FILTRAGEM DE VARIÁVEIS (BAIXA VARIÂNCIA / ALTA FREQUÊNCIA)
 # ========================= 
 
-['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH']
+# ['P_Q62_CH', 'P_Q65_CH', 'P_Q86_CH', 'P_Q63_CH', 'P_Q76_CH', 'P_Q130_CN', 'P_Q162_MT', 'P_Q180_MT', 'P_Q89_CH', 'P_Q61_CH', 'P_Q6_LC', 'P_Q68_CH', 'P_Q137_MT', 'P_Q149_MT', 'P_Q82_CH', 'P_Q30_LC', 'P_Q179_MT', 'P_Q166_MT', 'P_Q156_MT', 'P_Q151_MT', 'P_Q22_LC', 'P_Q141_MT', 'P_Q174_MT', 'P_Q10_LC', 'P_Q93_CN', 'P_Q106_CN', 'P_Q17_LC', 'P_Q169_MT', 'P_Q176_MT', 'P_Q56_CH']
 
 # print(f"Filtrando colunas com valores acima de {MAX_FREQ*100}% de frequência...")
 
@@ -116,13 +142,13 @@ print("Transformando atributos em itens na forma (col=valor) ")
 # separar questões e atributos
 colunas_questoes = [
     col for col in colunas_cat
-    if col.startswith('P_Q')
+    # if col.startswith('P_Q')
 ]
 
-colunas_atributos = [
-    col for col in colunas_cat
-    if not col.startswith('P_Q')
-]
+# colunas_atributos = [
+#     col for col in colunas_cat
+#     if not col.startswith('P_Q')
+# ]
 
 
 transactions = []
@@ -137,8 +163,8 @@ for _, row in df.iterrows():
             itens.append(col)
 
     # Demais atributos: mantém valor
-    for col in colunas_atributos:
-        itens.append(f"{col}={row[col]}")
+    # for col in colunas_atributos:
+    #     itens.append(f"{col}={row[col]}")
 
     transactions.append(itens)
 
@@ -199,6 +225,10 @@ df_filtrado = df_encoded[colunas_validas]
 print("Quantidade de colunas pós retirada: "+str(df_filtrado.shape[1])) 
 print("Redução:", df_encoded.shape[1] - df_filtrado.shape[1]) 
 
+print("Colunas removidas:", suportes[suportes < SUPPORT].index )
+
+print("Colunas válidas:", colunas_validas )
+
 print("---") 
 
 del df_encoded 
@@ -215,6 +245,19 @@ frequent_items = fpgrowth( df_filtrado, min_support=SUPPORT, use_colnames=True)
 print("Itemsets encontrados:", len(frequent_items)) 
 print("---") 
 
+itemsets = frequent_items.sort_values(
+    by="support",
+    ascending=False
+)
+itemsets["tamanho"] = itemsets["itemsets"].apply(len)
+itemsets["itemsets"] = itemsets["itemsets"].apply(
+    lambda x: ", ".join(sorted(list(x)))
+)
+itemsets.to_csv(
+    "itemsets_frequentes.csv",
+    index=False
+)
+print("ENCERRAR")
 del df_filtrado 
 gc.collect() 
 
@@ -253,7 +296,7 @@ rules = rules[
 ] 
 
 # print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE} // Cross-support > {CROSS_SUPPORT_THRESHOLD}:", len(rules)) 
-print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE}", len(rules)) 
+print(f"Regras filtradas por Lift > {LIFT} // Confiança > {CONFIDENCE}:", len(rules)) 
 print("---") 
 
 rules['antecedents'] = rules['antecedents'].apply(lambda x: ', '.join(sorted(x))) 
