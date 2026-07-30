@@ -7,7 +7,7 @@ df = pd.read_csv(
     encoding="latin1"
 )
 
-df = df[df["Correlacao"] >= 0.2]
+df = df[df["Correlacao"] >= 0.3]
 
 # Junta as duas colunas de habilidades
 habilidades = pd.concat([df["Habilidade_1"], df["Habilidade_2"]])

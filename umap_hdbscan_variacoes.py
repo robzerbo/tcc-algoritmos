@@ -39,7 +39,7 @@ colunas_q = ['LC_H1', 'LC_H3', 'LC_H4', 'LC_H5', 'LC_H6', 'LC_H7', 'LC_H8', 'LC_
 # =====================================================
 # MATRIZ DE ACERTOS/ERROS
 # =====================================================
-arquivo = "matriz_aluno_habilidade"
+arquivo = "matriz_aluno_habilidade_conjuntivo"
 df = pd.read_csv(
     arquivo + '.csv',
     encoding='latin1',
@@ -49,7 +49,7 @@ df = pd.read_csv(
 
 
 df = df[df["SG_UF_PROVA"] == "SD"]
-df = df.sample(frac=0.3, random_state=42)
+df = df.sample(frac=0.15, random_state=42)
 
 df = df.dropna(subset=colunas_q)
 X = df[colunas_q].astype(np.uint8)
@@ -64,15 +64,17 @@ X = df[colunas_q].astype(np.uint8)
 # LISTA_MIN_CLUSTER_SIZE = [10, 20, 30, 40, 50, 100, 150, 200, 300, 500]
 # LISTA_N_NEIGHBORS = [10, 20, 30, 50, 75, 100]
 
-LISTA_N_NEIGHBORS = [50, 100, 150, 200]
-LISTA_MIN_DIST = [0.0, 0.01] # esse parâmetro tem melhores resultados nessa faixa
-LISTA_N_COMPONENTS = [10, 20, 30, 40, 50] 
+LISTA_N_NEIGHBORS = [50, 100]
+LISTA_MIN_DIST = [0.01, 0.0] 
+LISTA_N_COMPONENTS = [2] 
 
-LISTA_MIN_CLUSTER_SIZE = [200, 300, 400, 500, 600, 700]
-LISTA_MIN_SAMPLES = [0.01, 0.5, 0.75, 0.9, 1.0]
+LISTA_MIN_CLUSTER_SIZE = [2000, 3000, 4000, 5000]
+LISTA_MIN_SAMPLES = [0.25, 0.5, 0.75, 1.0]
 
 
-qt_exec = len(LISTA_N_COMPONENTS) * len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_DIST) * len(LISTA_MIN_SAMPLES)
+qt_exec_umap = len(LISTA_N_COMPONENTS) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_DIST) 
+qt_exec_hdbscan = len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_MIN_SAMPLES)
+# qt_exec = len(LISTA_N_COMPONENTS) * len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_SAMPLES)
 
 # Fixados nesta rodada (variar depois, como refinamento, se necessário)
 # N_NEIGHBORS_FIXO = 30
@@ -85,36 +87,42 @@ RANDOM_STATE = 42
 # =====================================================
 resultados = []
 embeddings_por_n_components = {}
-exec_atual = 1
+exec_atual_umap = 1
+exec_atual_hdbscan = 1
 
 for n_neighbors in LISTA_N_NEIGHBORS:
-    print(f"Execução {exec_atual} de {qt_exec} ({exec_atual/qt_exec*100:.2f}%)")
-    print(f"[UMAP] Calculando embedding para n_neighbors={n_neighbors}...")
+    print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
+    # print(f"[UMAP] Calculando embedding para n_neighbors={n_neighbors}...")
     for min_dist in LISTA_MIN_DIST:
-        print(f"[UMAP] Calculando embedding para min_dist={min_dist}...")
+        print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
+        # print(f"[UMAP] Calculando embedding para min_dist={min_dist}...")
         for n_comp in LISTA_N_COMPONENTS:
-            print(f"[UMAP] Calculando embedding para n_components={n_comp}...")
+            print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
+            # print(f"[UMAP] Calculando embedding para n_components={n_comp}...")
             umap_model = umap.UMAP(
                 n_neighbors=n_neighbors,
                 n_components=n_comp,
                 min_dist=min_dist,
                 metric=METRICA_UMAP,
-                random_state=RANDOM_STATE
+                random_state=None,
+                n_jobs=-1
             )
             X_umap = umap_model.fit_transform(X)
             embeddings_por_n_components[n_comp] = X_umap
-
+            exec_atual_umap +=1 
+            exec_atual_hdbscan = 1
             for min_cs in LISTA_MIN_CLUSTER_SIZE:
-                print(f"  [HDBSCAN] min_cluster_size={min_cs}...")
+                print(f"Execução {exec_atual_hdbscan} de {qt_exec_hdbscan} do HDBSCAN ({exec_atual_hdbscan/qt_exec_hdbscan*100:.2f}%)")
+                # print(f"  [HDBSCAN] min_cluster_size={min_cs}...")
                 for min_samples in LISTA_MIN_SAMPLES:
                     min_sample = max(2, round(min_cs * min_samples))
-                    print(f"  [HDBSCAN] min_samples={min_sample}...")
+                    print(f"Execução {exec_atual_hdbscan} de {qt_exec_hdbscan} do HDBSCAN ({exec_atual_hdbscan/qt_exec_hdbscan*100:.2f}%)")
+                    # print(f"  [HDBSCAN] min_samples={min_sample}...")
                     clusterer = hdbscan.HDBSCAN(
                         min_cluster_size=min_cs,
                         min_samples= min_sample,
                         metric=METRICA_HDBSCAN,
-                        gen_min_span_tree=True,
-                        prediction_data=False
+                        gen_min_span_tree=True
                     )
                     clusters = clusterer.fit_predict(X_umap)
 
@@ -156,32 +164,40 @@ for n_neighbors in LISTA_N_NEIGHBORS:
                         'dbcv': dbcv,
                         'silhouette_umap': silhouette_umap
                     })
-                    exec_atual += 1
 
-df_resultados = pd.DataFrame(resultados)
-df_resultados.to_csv(
-    os.path.join(PASTA_SAIDA, 'grid_search_resultados.csv'),
-    index=False,
-    sep=';'
-)
+                    exec_atual_hdbscan += 1
+
+            pd.DataFrame(resultados).to_csv(
+                os.path.join(PASTA_SAIDA, 'grid_search_resultados.csv'),
+                index=False, sep=';'
+            )
+
+                    
+
+# df_resultados = pd.DataFrame(resultados)
+# df_resultados.to_csv(
+#     os.path.join(PASTA_SAIDA, 'grid_search_resultados.csv'),
+#     index=False,
+#     sep=';'
+# )
 
 # =====================================================
 # HEATMAPS
 # =====================================================
-def plot_heatmap(df_res, valor_col, titulo, fname, cmap='viridis'):
-    pivot = df_res.pivot(
-        index='min_cluster_size',
-        columns='n_components',
-        values=valor_col
-    )
-    plt.figure(figsize=(10, 7))
-    sns.heatmap(pivot, annot=True, fmt='.2f', cmap=cmap)
-    plt.title(titulo)
-    plt.xlabel('n_components (UMAP)')
-    plt.ylabel('min_cluster_size (HDBSCAN)')
-    plt.tight_layout()
-    plt.savefig(os.path.join(PASTA_SAIDA, fname), dpi=150)
-    plt.close()
+# def plot_heatmap(df_res, valor_col, titulo, fname, cmap='viridis'):
+#     pivot = df_res.pivot(
+#         index='min_cluster_size',
+#         columns='n_components',
+#         values=valor_col
+#     )
+#     plt.figure(figsize=(10, 7))
+#     sns.heatmap(pivot, annot=True, fmt='.2f', cmap=cmap)
+#     plt.title(titulo)
+#     plt.xlabel('n_components (UMAP)')
+#     plt.ylabel('min_cluster_size (HDBSCAN)')
+#     plt.tight_layout()
+#     plt.savefig(os.path.join(PASTA_SAIDA, fname), dpi=150)
+#     plt.close()
 
 # for n_neighbors in LISTA_N_NEIGHBORS:
 

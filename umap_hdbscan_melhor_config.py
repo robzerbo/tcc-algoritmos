@@ -72,9 +72,9 @@ X = df[colunas_q].astype(np.uint8)
 # =====================================================
 N_NEIGHBORS = 100
 N_COMPONENTS = 2
-MIN_DIST = 0.01
-MIN_CLUSTER_SIZE = 200
-MIN_SAMPLES = 200
+MIN_DIST = 0.0
+MIN_CLUSTER_SIZE = 400
+MIN_SAMPLES = 320
 
 # =====================================================
 # UMAP
@@ -140,7 +140,7 @@ df_stats = df_stats.sort_values(by="cluster").reset_index(drop=True)
 
 # Salvar CSV das estatísticas dos clusters
 caminho_stats_csv = os.path.join(pasta_saida, "estatisticas_clusters.csv")
-df_stats.to_csv(caminho_stats_csv, sep=";", index=False, encoding="utf-8-sig")
+df_stats.to_csv(caminho_stats_csv, sep=";", index=False, encoding="latin1")
 
 print("\n========== RESULTADOS ==========")
 print(f"Total de registros: {total_registros}")

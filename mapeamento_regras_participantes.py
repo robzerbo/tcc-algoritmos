@@ -4,8 +4,8 @@ import re
 import numpy as np
 import pandas as pd
 
-PATH_BASE_ENEM = "matriz_aluno_habilidade.csv"
-PATH_REGRAS = "regras_clusterizadas.csv"
+PATH_BASE_ENEM = "matriz_aluno_habilidade_conjuntivo.csv"
+PATH_REGRAS = "resultado_hdbscan.csv"
 
 COL_ID = "NU_INSCRICAO"
 

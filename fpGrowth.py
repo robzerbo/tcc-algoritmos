@@ -35,10 +35,14 @@ df = pd.read_csv(ARQUIVO+'.csv', sep=';', encoding='latin1', dtype=str, low_memo
 #             "CH_H15", "MT_H11", "LC_H9", "MT_H2", "LC_H20", "CN_H11", "MT_H26",
 #             "LC_H26", "MT_H1", "CH_H24", "CH_H5", "LC_H11", "CH_H9", "MT_H25", "CH_H23", "CH_H2", "LC_H10"
 # ]
+# corr >= 0.2 (conjuntiva) restringi para 30
 colunasQ = ["CH_H7", "CH_H16", "CN_H12", "CH_H13", "MT_H19", "CH_H25", "CH_H6", "MT_H20", "CH_H26", "LC_H27",
             "CH_H30", "CH_H15", "MT_H11", "LC_H9", "MT_H2", "LC_H20", "LC_H6", "CN_H11", "MT_H26", "LC_H7",
             "LC_H26", "MT_H1", "CH_H24", "CH_H5", "LC_H11", "CH_H9", "MT_H25", "CH_H23", "CH_H2", "LC_H10"
 ]
+
+# corr >= 0.3 (conjuntiva) deu apenas 15
+['CH_H7', 'CH_H25', 'CH_H16', 'LC_H6', 'LC_H7', 'MT_H19', 'MT_H20', 'CH_H13', 'CH_H30', 'MT_H2', 'CH_H15', 'CH_H6', 'MT_H11', 'CN_H12', 'MT_H26']
 
 # TOP 30 HABILIDADES MAIS CORRELACIONADAS - LÓGICA DISJUNTIVA 
 # colunasQ = [
