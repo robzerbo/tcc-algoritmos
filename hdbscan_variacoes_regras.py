@@ -32,7 +32,7 @@ os.makedirs(PASTA_SAIDA, exist_ok=True)
 # =====================================================
 # MATRIZ DE ACERTOS/ERROS
 # =====================================================
-arquivo = "RA_matriz_aluno_habilidade_conjuntivo_lift_top_30"
+arquivo = "RA_SA_30_LIFT2"
 df = pd.read_csv(
     arquivo + '.csv',
     encoding='latin1',
@@ -57,27 +57,27 @@ def vetorizar_regras(regras, colunas):
     col_idx = {c: i for i, c in enumerate(colunas)}
     binarios = []
     continuos = []
-    
+
     for _, regra in regras.iterrows():
         v_bin = np.zeros(len(colunas)) # , dtype=bool adequação para booleano
         antecedentes = [x.strip() for x in regra['antecedents'].split(",")]
         consequentes = [x.strip() for x in regra['consequents'].split(",")]
-        
+
         for item in antecedentes + consequentes:
         # for item in consequentes:
             if item in col_idx:
                 v_bin[col_idx[item]] = 1 # True adequação para booleano ou 1 para calculo euclidiano
-        
+
         binarios.append(v_bin)
         # print('Binario: ', v_bin)
-        continuos.append([regra['support'], regra['confidence'], regra['lift']])
+        # continuos.append([regra['support'], regra['confidence'], regra['lift']])
         # print('Continuo: ', [regra['support'], regra['confidence'], regra['lift']])
-    
+
     binarios = np.array(binarios)
-    continuos = MinMaxScaler().fit_transform(np.array(continuos))
-    
-    # return binarios
-    return np.concatenate([binarios, continuos], axis=1)
+    # continuos = MinMaxScaler().fit_transform(np.array(continuos))
+
+    return binarios
+    # return np.concatenate([binarios, continuos], axis=1)
 
 V = vetorizar_regras(df, colunas)
 print(f"Shape da matriz de vetores: {V.shape}")
@@ -91,7 +91,7 @@ LISTA_MIN_SAMPLES = [0.01, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.9, 1.0]
 
 qt_exec = len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_MIN_SAMPLES)
 
-METRICA_HDBSCAN = 'euclidean'  # 'euclidean', 'manhattan', 'cosine', 'precomputed', 'hamming', 'jaccard'
+METRICA_HDBSCAN = 'jaccard'  # 'euclidean', 'manhattan', 'cosine', 'precomputed', 'hamming', 'jaccard'
 RANDOM_STATE = 42
 
 # =====================================================
@@ -122,6 +122,25 @@ for min_cs in LISTA_MIN_CLUSTER_SIZE:
         dbcv = np.nan
         silhouette = np.nan
 
+        # -----------------------------------------------------------
+        # Cluster com maior e menor número de regras (pontos), quando
+        # a configuração encontrou ao menos um cluster (ignorando ruído -1)
+        # -----------------------------------------------------------
+        maior_cluster_id = np.nan
+        maior_cluster_qtd_regras = np.nan
+        menor_cluster_id = np.nan
+        menor_cluster_qtd_regras = np.nan
+
+        if n_clusters > 0:
+            cluster_ids, contagens = np.unique(clusters[mask], return_counts=True)
+            idx_maior = np.argmax(contagens)
+            idx_menor = np.argmin(contagens)
+
+            maior_cluster_id = int(cluster_ids[idx_maior])
+            maior_cluster_qtd_regras = int(contagens[idx_maior])
+            menor_cluster_id = int(cluster_ids[idx_menor])
+            menor_cluster_qtd_regras = int(contagens[idx_menor])
+
         # Métricas só fazem sentido com >= 2 clusters e amostras suficientes
         if n_clusters > 1 and mask.sum() > n_clusters:
             try:
@@ -135,7 +154,7 @@ for min_cs in LISTA_MIN_CLUSTER_SIZE:
                 silhouette = silhouette_score(
                     V[mask],
                     clusters[mask],
-                    metric='euclidean'
+                    metric='jaccard'
                 )
             except Exception as e:
                 print(f"Falha ao calcular silhouette ({e})")
@@ -148,7 +167,11 @@ for min_cs in LISTA_MIN_CLUSTER_SIZE:
             'n_clusters': n_clusters,
             'ruido_pct': ruido_pct,
             'dbcv': dbcv,
-            'silhouette': silhouette
+            'silhouette': silhouette,
+            'maior_cluster_id': maior_cluster_id,
+            'maior_cluster_qtd_regras': maior_cluster_qtd_regras,
+            'menor_cluster_id': menor_cluster_id,
+            'menor_cluster_qtd_regras': menor_cluster_qtd_regras
         })
         exec_atual += 1
 
@@ -160,4 +183,3 @@ df_resultados.to_csv(
 )
 
 print(f"\nResultados completos salvos em: {PASTA_SAIDA}/grid_search_resultados.csv")
-

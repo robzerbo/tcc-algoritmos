@@ -47,7 +47,8 @@ df = pd.read_csv(
     sep=';'
 )
 
-df = df.sample(frac=0.1, random_state=42)
+# df = df.sample(frac=0.1, random_state=42)
+df = df[df["SG_UF_PROVA"] == "SD"]
 
 df = df.dropna(subset=colunas_q)
 X = df[colunas_q].astype(bool)

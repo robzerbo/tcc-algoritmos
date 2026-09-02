@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import silhouette_score
 import warnings
+import gc
 
 warnings.filterwarnings(
     "ignore",
@@ -49,10 +50,13 @@ df = pd.read_csv(
 
 
 df = df[df["SG_UF_PROVA"] == "SD"]
-df = df.sample(frac=0.15, random_state=42)
+# df = df.sample(frac=0.15, random_state=42)
 
 df = df.dropna(subset=colunas_q)
-X = df[colunas_q].astype(np.uint8)
+X = df[colunas_q].astype(bool)
+
+del df
+gc.collect()
 
 # =====================================================
 # PARÂMETROS DO GRID SEARCH
@@ -64,15 +68,22 @@ X = df[colunas_q].astype(np.uint8)
 # LISTA_MIN_CLUSTER_SIZE = [10, 20, 30, 40, 50, 100, 150, 200, 300, 500]
 # LISTA_N_NEIGHBORS = [10, 20, 30, 50, 75, 100]
 
-LISTA_N_NEIGHBORS = [50, 100]
-LISTA_MIN_DIST = [0.01, 0.0] 
-LISTA_N_COMPONENTS = [2] 
+# TESTE 1
+# LISTA_N_NEIGHBORS = [50, 75, 100, 125]
+# LISTA_MIN_DIST = [0.01, 0.0, 0.1] 
+# LISTA_N_COMPONENTS = [2, 3, 5] 
+# LISTA_MIN_CLUSTER_SIZE = [250, 500, 750, 1000]
+# LISTA_MIN_SAMPLES = [0.01, 0.1, 0.25, 0.5, 0.75, 1.0]
 
-LISTA_MIN_CLUSTER_SIZE = [2000, 3000, 4000, 5000]
-LISTA_MIN_SAMPLES = [0.25, 0.5, 0.75, 1.0]
+# TESTE 2
+LISTA_N_NEIGHBORS = [30, 60]
+LISTA_N_COMPONENTS = [2, 3] 
+LISTA_MIN_CLUSTER_SIZE = [350, 700, 1750, 3500, 7000]
+LISTA_MIN_SAMPLES = [10, 20, 30, 40, 50, 100]
 
 
-qt_exec_umap = len(LISTA_N_COMPONENTS) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_DIST) 
+# qt_exec_umap = len(LISTA_N_COMPONENTS) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_DIST) 
+qt_exec_umap = len(LISTA_N_COMPONENTS) * len(LISTA_N_NEIGHBORS)
 qt_exec_hdbscan = len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_MIN_SAMPLES)
 # qt_exec = len(LISTA_N_COMPONENTS) * len(LISTA_MIN_CLUSTER_SIZE) * len(LISTA_N_NEIGHBORS) * len(LISTA_MIN_SAMPLES)
 
@@ -86,91 +97,99 @@ RANDOM_STATE = 42
 # GRID SEARCH: n_components x min_cluster_size
 # =====================================================
 resultados = []
-embeddings_por_n_components = {}
+# embeddings_por_n_components = {}
 exec_atual_umap = 1
 exec_atual_hdbscan = 1
 
 for n_neighbors in LISTA_N_NEIGHBORS:
     print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
     # print(f"[UMAP] Calculando embedding para n_neighbors={n_neighbors}...")
-    for min_dist in LISTA_MIN_DIST:
-        print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
+    # for min_dist in LISTA_MIN_DIST:
+    #     print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
         # print(f"[UMAP] Calculando embedding para min_dist={min_dist}...")
-        for n_comp in LISTA_N_COMPONENTS:
-            print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
-            # print(f"[UMAP] Calculando embedding para n_components={n_comp}...")
-            umap_model = umap.UMAP(
-                n_neighbors=n_neighbors,
-                n_components=n_comp,
-                min_dist=min_dist,
-                metric=METRICA_UMAP,
-                random_state=None,
-                n_jobs=-1
-            )
-            X_umap = umap_model.fit_transform(X)
-            embeddings_por_n_components[n_comp] = X_umap
-            exec_atual_umap +=1 
-            exec_atual_hdbscan = 1
-            for min_cs in LISTA_MIN_CLUSTER_SIZE:
+    for n_comp in LISTA_N_COMPONENTS:
+        print(f"Execução {exec_atual_umap} de {qt_exec_umap} do UMAP ({exec_atual_umap/qt_exec_umap*100:.2f}%)")
+        # print(f"[UMAP] Calculando embedding para n_components={n_comp}...")
+        umap_model = umap.UMAP(
+            n_neighbors=n_neighbors,
+            n_components=n_comp,
+            # min_dist=min_dist,
+            metric=METRICA_UMAP,
+            random_state=RANDOM_STATE,
+            low_memory=True,
+        )
+        X_umap = umap_model.fit_transform(X)
+        # embeddings_por_n_components[n_comp] = X_umap
+        exec_atual_umap +=1 
+        exec_atual_hdbscan = 1
+        for min_cs in LISTA_MIN_CLUSTER_SIZE:
+            print(f"Execução {exec_atual_hdbscan} de {qt_exec_hdbscan} do HDBSCAN ({exec_atual_hdbscan/qt_exec_hdbscan*100:.2f}%)")
+            # print(f"  [HDBSCAN] min_cluster_size={min_cs}...")
+            for min_samples in LISTA_MIN_SAMPLES:
+                min_sample = max(2, round(min_cs * min_samples))
                 print(f"Execução {exec_atual_hdbscan} de {qt_exec_hdbscan} do HDBSCAN ({exec_atual_hdbscan/qt_exec_hdbscan*100:.2f}%)")
-                # print(f"  [HDBSCAN] min_cluster_size={min_cs}...")
-                for min_samples in LISTA_MIN_SAMPLES:
-                    min_sample = max(2, round(min_cs * min_samples))
-                    print(f"Execução {exec_atual_hdbscan} de {qt_exec_hdbscan} do HDBSCAN ({exec_atual_hdbscan/qt_exec_hdbscan*100:.2f}%)")
-                    # print(f"  [HDBSCAN] min_samples={min_sample}...")
-                    clusterer = hdbscan.HDBSCAN(
-                        min_cluster_size=min_cs,
-                        min_samples= min_sample,
-                        metric=METRICA_HDBSCAN,
-                        gen_min_span_tree=True
-                    )
-                    clusters = clusterer.fit_predict(X_umap)
+                # print(f"  [HDBSCAN] min_samples={min_sample}...")
+                clusterer = hdbscan.HDBSCAN(
+                    min_cluster_size=min_cs,
+                    min_samples= min_sample,
+                    metric=METRICA_HDBSCAN,
+                    gen_min_span_tree=True
+                )
+                clusters = clusterer.fit_predict(X_umap)
 
-                    mask = clusters != -1
-                    n_clusters = len(set(clusters)) - (1 if -1 in clusters else 0)
-                    ruido_pct = np.mean(clusters == -1) * 100
+                mask = clusters != -1
+                n_clusters = len(set(clusters)) - (1 if -1 in clusters else 0)
+                ruido_pct = np.mean(clusters == -1) * 100
 
-                    dbcv = np.nan
-                    silhouette_umap = np.nan
+                dbcv = np.nan
+                silhouette_umap = np.nan
 
-                    # Métricas só fazem sentido com >= 2 clusters e amostras suficientes
-                    if n_clusters > 1 and mask.sum() > n_clusters:
-                        try:
-                            dbcv = clusterer.relative_validity_
-                        except Exception as e:
-                            print(f"Falha ao calcular DBCV ({e})")
+                # Métricas só fazem sentido com >= 2 clusters e amostras suficientes
+                if n_clusters > 1 and mask.sum() > n_clusters:
+                    try:
+                        dbcv = clusterer.relative_validity_
+                    except Exception as e:
+                        print(f"Falha ao calcular DBCV ({e})")
 
-                        try:
-                            # Silhouette calculado APENAS sobre pontos clusterizados (sem ruído),
-                            # no espaço UMAP, para não distorcer o resultado com os -1.
-                            silhouette_umap = silhouette_score(
-                                X_umap[mask],
-                                clusters[mask],
-                                metric='euclidean'
-                            )
-                        except Exception as e:
-                            print(f"Falha ao calcular silhouette ({e})")
-                    else:
-                        print(f"Não há clusters suficientes (n_clusters={n_clusters})")
+                    try:
+                        # Silhouette calculado APENAS sobre pontos clusterizados (sem ruído),
+                        # no espaço UMAP, para não distorcer o resultado com os -1.
+                        silhouette_umap = silhouette_score(
+                            X_umap[mask],
+                            clusters[mask],
+                            metric='euclidean'
+                        )
+                    except Exception as e:
+                        print(f"Falha ao calcular silhouette ({e})")
+                else:
+                    print(f"Não há clusters suficientes (n_clusters={n_clusters})")
 
-                    resultados.append({
-                        'n_components': n_comp,
-                        'min_cluster_size': min_cs,
-                        'min_samples': min_sample,
-                        'n_neighbors': n_neighbors,
-                        'min_dist': min_dist,
-                        'n_clusters': n_clusters,
-                        'ruido_pct': ruido_pct,
-                        'dbcv': dbcv,
-                        'silhouette_umap': silhouette_umap
-                    })
+                resultados.append({
+                    'n_components': n_comp,
+                    'min_cluster_size': min_cs,
+                    'min_samples': min_sample,
+                    'n_neighbors': n_neighbors,
+                    # 'min_dist': min_dist,
+                    'n_clusters': n_clusters,
+                    'ruido_pct': ruido_pct,
+                    'dbcv': dbcv,
+                    'silhouette_umap': silhouette_umap
+                })
 
-                    exec_atual_hdbscan += 1
+                del clusterer
+                del clusters
+                gc.collect()
+
+
+                exec_atual_hdbscan += 1
 
             pd.DataFrame(resultados).to_csv(
                 os.path.join(PASTA_SAIDA, 'grid_search_resultados.csv'),
                 index=False, sep=';'
             )
+            del X_umap
+            del umap_model
+            gc.collect()
 
                     
 

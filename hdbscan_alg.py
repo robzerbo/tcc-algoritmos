@@ -75,7 +75,7 @@ os.makedirs(PASTA_SAIDA, exist_ok=True)
 #     "MT_C1","MT_C2","MT_C3","MT_C4","MT_C5","MT_C6","MT_C7"
 # ]
 
-arquivo = "RA_matriz_aluno_habilidade_conjuntivo_lift_top_30"
+arquivo = "RA_SA_30_LIFT2"
 
 df = pd.read_csv(
         arquivo+'.csv',
@@ -118,13 +118,13 @@ def vetorizar_regras(regras, colunas):
         
         binarios.append(v_bin)
         # print('Binario: ', v_bin)
-        continuos.append([regra['support'], regra['confidence'], regra['lift']])
+        # continuos.append([regra['support'], regra['confidence'], regra['lift']])
     
-    # binarios = np.array(binarios)
-    continuos = MinMaxScaler().fit_transform(np.array(continuos))
+    binarios = np.array(binarios)
+    # continuos = MinMaxScaler().fit_transform(np.array(continuos))
     
-    # return binarios
-    return np.concatenate([binarios, continuos], axis=1)
+    return binarios
+    # return np.concatenate([binarios, continuos], axis=1)
 
 V = vetorizar_regras(df, colunas)
 print(f"Shape da matriz de vetores: {V.shape}")
@@ -135,9 +135,9 @@ print(V.dtype)
 # ======================================
 
 clusterer = hdbscan.HDBSCAN(
-    min_cluster_size=10,
-    min_samples=1,
-    metric= 'euclidean',
+    min_cluster_size=50,
+    min_samples=5,
+    metric= 'jaccard',
     gen_min_span_tree=True,
 )
 
@@ -174,7 +174,7 @@ if len(set(labels[mask])) > 1:
         silhouette = silhouette_score(
             V[mask],
             labels[mask],
-            metric='euclidean'
+            metric='jaccard'
         )
     except Exception as e:
         print(f"Falha ao calcular silhouette ({e})")

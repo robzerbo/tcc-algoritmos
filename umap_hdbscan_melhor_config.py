@@ -64,17 +64,18 @@ df = pd.read_csv(
 # df = df[df["SG_UF_PROVA"] == "SD"]
 # df = df.sample(frac=0.3, random_state=42)
 df = df.dropna(subset=colunas_q)
+df = df[df["SG_UF_PROVA"] == "SD"]
 
-X = df[colunas_q].astype(np.uint8)
+X = df[colunas_q].astype(bool)
 
 # =====================================================
 # MELHOR CONFIGURAÇÃO
 # =====================================================
-N_NEIGHBORS = 100
+N_NEIGHBORS = 125
 N_COMPONENTS = 2
-MIN_DIST = 0.0
-MIN_CLUSTER_SIZE = 400
-MIN_SAMPLES = 320
+MIN_DIST = 0.01
+MIN_CLUSTER_SIZE = 750
+MIN_SAMPLES = 562
 
 # =====================================================
 # UMAP
@@ -108,12 +109,12 @@ clusters = clusterer.fit_predict(X_umap)
 # =====================================================
 # ESTATÍSTICAS
 # =====================================================
-df["cluster"] = clusters
+df["CLUSTER"] = clusters
 
 caminho_csv_completo = os.path.join(
     pasta_saida, "matriz_aluno_habilidade_clustered.csv"
 )
-df.to_csv(caminho_csv_completo, sep=";", index=False, encoding="utf-8-sig")
+df.to_csv(caminho_csv_completo, sep=";", index=False, encoding="latin1")
 print(f"\nBase completa salva em: {caminho_csv_completo}")
 
 
@@ -123,20 +124,20 @@ n_clusters = len(set(clusters)) - (1 if -1 in clusters else 0)
 ruido_pct = np.mean(clusters == -1) * 100
 
 # Tabela de frequências brutas e percentuais
-df_stats = df["cluster"].value_counts().reset_index()
-df_stats.columns = ["cluster", "quantidade"]
+df_stats = df["CLUSTER"].value_counts().reset_index()
+df_stats.columns = ["CLUSTER", "quantidade"]
 df_stats["porcentagem (%)"] = (
     df_stats["quantidade"] / total_registros * 100
 ).round(2)
 
 # Mudar nome do cluster -1 para 'Ruído' para facilitar leitura
-df_stats["nome_cluster"] = df_stats["cluster"].apply(
+df_stats["nome_cluster"] = df_stats["CLUSTER"].apply(
     lambda x: "Ruído (-1)" if x == -1 else f"Cluster {x}"
 )
-df_stats = df_stats[["cluster", "nome_cluster", "quantidade", "porcentagem (%)"]]
+df_stats = df_stats[["CLUSTER", "nome_cluster", "quantidade", "porcentagem (%)"]]
 
 # Ordenar colocando Ruído primeiro ou ordenando por id do cluster
-df_stats = df_stats.sort_values(by="cluster").reset_index(drop=True)
+df_stats = df_stats.sort_values(by="CLUSTER").reset_index(drop=True)
 
 # Salvar CSV das estatísticas dos clusters
 caminho_stats_csv = os.path.join(pasta_saida, "estatisticas_clusters.csv")

@@ -43,7 +43,7 @@ colunas_q = ['LC_H1', 'LC_H3', 'LC_H4', 'LC_H5', 'LC_H6', 'LC_H7', 'LC_H8', 'LC_
 # MATRIZ DE ACERTOS/ERROS
 # =====================================================
 
-arquivo = "matriz_aluno_habilidade"
+arquivo = "matriz_aluno_habilidade_conjuntivo"
 
 df = pd.read_csv(
         arquivo+'.csv',
@@ -55,15 +55,16 @@ df = pd.read_csv(
 
 df = df.dropna(subset=colunas_q)
 
-X = df[colunas_q].astype(np.uint8)
+X = df[colunas_q].astype(bool)
 
 # =====================================================
 # UMAP
 # =====================================================
 
 umap_model = umap.UMAP(
-    n_neighbors=30,
+    n_neighbors=75,
     n_components=2,
+    min_dist=0.01,
     metric='jaccard',
     random_state=42
 )
@@ -75,8 +76,8 @@ X_umap = umap_model.fit_transform(X)
 # =====================================================
 
 clusterer = hdbscan.HDBSCAN(
-    min_cluster_size=300,
-    min_samples=50,
+    min_cluster_size=250,
+    min_samples=25,
     metric='euclidean',
     prediction_data=True
 )
