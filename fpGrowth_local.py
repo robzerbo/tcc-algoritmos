@@ -37,11 +37,20 @@ PASTA_SAIDA = "resultados_fpgrowth"
 # ]
 
 # Colunas socioeconômicas: CORR >= 0,4 (18)
-COLUNAS_SOCIO = [
-    "Q001", "Q002", "Q003", "Q004", "Q006", "Q008", "Q009",
-    "Q010", "Q013", "Q014", "Q016", "Q018", "Q019", "Q021",
-    "Q022", "Q024", "SG_UF_PROVA", "TP_ESCOLA"
-]
+# COLUNAS_SOCIO = [
+#     "Q001", "Q002", "Q003", "Q004", "Q006", "Q008", "Q009",
+#     "Q010", "Q013", "Q014", "Q016", "Q018", "Q019", "Q021",
+#     "Q022", "Q024", "SG_UF_PROVA", "TP_ESCOLA"
+# ]
+
+# COLUNAS SELECIONADAS VIA CHI-SQUARE
+# 10
+# COLUNAS_SOCIO = ['TP_ESCOLA', 'TP_LINGUA', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q018', 'Q019', 'Q024']
+# 15
+COLUNAS_SOCIO = ['TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q013', 'Q016', 'Q018', 'Q019', 'Q024']
+# 20
+# COLUNAS_SOCIO = ['TP_COR_RACA', 'TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q013', 'Q016', 'Q017', 'Q018', 'Q019', 'Q021', 'Q022', 'Q023', 'Q024']
+
 
 # Colunas de habilidades da prova: 119 (Todas)
 COLUNAS_HABILIDADES = [
@@ -134,6 +143,7 @@ def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save
     # ---- FP-Growth ----
     frequent_items = fpgrowth(df_filtrado, min_support=support, use_colnames=True)
     print("Itemsets encontrados:", len(frequent_items))
+    # print(frequent_items)
     del df_filtrado
     gc.collect()
 
@@ -226,15 +236,15 @@ for cluster_id in clusters:
     if cluster_id == '-1': 
         SUPPORT = 0.1
         CONFIDENCE = 0.7
-        LIFT = 1.5
+        LIFT = 1.8
     elif cluster_id == '1':
         SUPPORT = 0.1
         CONFIDENCE = 0.7
-        LIFT = 1.5
+        LIFT = 1.8
     else:
         SUPPORT = 0.1
         CONFIDENCE = 0.7
-        LIFT = 1.5
+        LIFT = 1.8
     
     rodar_fpgrowth(
         df_cluster,
@@ -246,33 +256,33 @@ for cluster_id in clusters:
         save_prefix=f"RA_SOCIOEC_CLUSTER_{cluster_id}",
     )
 
-    if cluster_id == '-1': 
-        SUPPORT = 0.05
-        CONFIDENCE = 0.3
-        LIFT = 1.0
-    elif cluster_id == '0':
-        SUPPORT = 0.1
-        CONFIDENCE = 0.7
-        LIFT = 1.5
-    elif cluster_id == '1':
-        SUPPORT = 0.15
-        CONFIDENCE = 0.7
-        LIFT = 1.5
-    else:
-        SUPPORT = 0.05
-        CONFIDENCE = 0.7
-        LIFT = 1.5
+    # if cluster_id == '-1': 
+    #     SUPPORT = 0.05
+    #     CONFIDENCE = 0.3
+    #     LIFT = 1.0
+    # elif cluster_id == '0':
+    #     SUPPORT = 0.1
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
+    # elif cluster_id == '1':
+    #     SUPPORT = 0.15
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
+    # else:
+    #     SUPPORT = 0.05
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
 
-    # ---- Habilidades da prova ----
-    rodar_fpgrowth(
-        df_cluster,
-        colunas_habilidades_existentes,
-        modo='binario',
-        support=SUPPORT,
-        confidence=CONFIDENCE,
-        lift_min=LIFT,
-        save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
-    )
+    # # ---- Habilidades da prova ----
+    # rodar_fpgrowth(
+    #     df_cluster,
+    #     colunas_habilidades_existentes,
+    #     modo='binario',
+    #     support=SUPPORT,
+    #     confidence=CONFIDENCE,
+    #     lift_min=LIFT,
+    #     save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
+    # )
 
     del df_cluster
     gc.collect()
