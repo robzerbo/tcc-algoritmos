@@ -121,6 +121,9 @@ colunasQ = ["CH_H2", "CH_H6", "CH_H7", "CH_H10", "CH_H13", "CH_H15", "CH_H16", "
 
 # df = df[df["SG_UF_PROVA"] == "SD"]
 
+# corr >= 0.2 (conjuntiva)
+colunasQ = ['P_Q106_CN', 'P_Q10_LC', 'P_Q128_CN', 'P_Q130_CN', 'P_Q137_MT', 'P_Q141_MT', 'P_Q143_MT', 'P_Q146_MT', 'P_Q149_MT', 'P_Q151_MT', 'P_Q153_MT', 'P_Q154_MT', 'P_Q155_MT', 'P_Q156_MT', 'P_Q157_MT', 'P_Q162_MT', 'P_Q166_MT', 'P_Q169_MT', 'P_Q16_LC', 'P_Q171_MT', 'P_Q174_MT', 'P_Q176_MT', 'P_Q179_MT', 'P_Q17_LC', 'P_Q180_MT', 'P_Q1_LC', 'P_Q22_LC', 'P_Q30_LC', 'P_Q32_LC', 'P_Q35_LC', 'P_Q38_LC', 'P_Q3_LC', 'P_Q41_LC', 'P_Q42_LC', 'P_Q44_LC', 'P_Q47_CH', 'P_Q48_CH', 'P_Q49_CH', 'P_Q4_LC', 'P_Q50_CH', 'P_Q55_CH', 'P_Q56_CH', 'P_Q57_CH', 'P_Q58_CH', 'P_Q59_CH', 'P_Q5_LC', 'P_Q60_CH', 'P_Q61_CH', 'P_Q62_CH', 'P_Q63_CH', 'P_Q64_CH', 'P_Q65_CH', 'P_Q66_CH', 'P_Q67_CH', 'P_Q68_CH', 'P_Q69_CH', 'P_Q6_LC', 'P_Q70_CH', 'P_Q74_CH', 'P_Q75_CH', 'P_Q76_CH', 'P_Q82_CH', 'P_Q86_CH', 'P_Q87_CH', 'P_Q89_CH', 'P_Q8_LC', 'P_Q91_CN', 'P_Q93_CN']
+
 df = df[colunasQ].copy()
 
 # df = df.drop(columns=[
@@ -432,7 +435,7 @@ print("---")
 def sortAndSaveRules(rules, sortBy, saveName = 'RA'): 
     rules = rules.sort_values(by=sortBy, ascending=False) 
     # rules[['antecedents', 'consequents', 'support', 'confidence', 'lift', 'cross_support']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
-    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( saveName+"_"+sortBy+".csv", index=False, sep=';' ) 
-    print("Arquivo salvo: "+saveName+"_"+sortBy+".csv") 
+    rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].to_csv( saveName+"_"+sortBy+"_SD_top_37.csv", index=False, sep=';' ) 
+    print("Arquivo salvo: "+saveName+"_"+sortBy+"_SD.csv") 
 
 sortAndSaveRules(rules, 'lift', saveName='RA_'+ARQUIVO) 

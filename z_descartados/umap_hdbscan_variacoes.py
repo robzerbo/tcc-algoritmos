@@ -26,7 +26,7 @@ warnings.filterwarnings(
 # =====================================================
 # PASTA DE SAÍDA
 # =====================================================
-PASTA_SAIDA = "resultado_grid_search_umap_hdbscan"
+PASTA_SAIDA = "resultado_grid_search_umap_hdbscan_SD"
 os.makedirs(PASTA_SAIDA, exist_ok=True)
 
 # =====================================================
@@ -187,6 +187,10 @@ for n_neighbors in LISTA_N_NEIGHBORS:
                 os.path.join(PASTA_SAIDA, 'grid_search_resultados.csv'),
                 index=False, sep=';'
             )
+            del X_umap
+            del umap_model
+            gc.collect()
+
             del X_umap
             del umap_model
             gc.collect()

@@ -79,7 +79,27 @@ def vetorizar_regras(regras, colunas):
     return binarios
     # return np.concatenate([binarios, continuos], axis=1)
 
+# print(f"Regras originais (linhas do df): {df.shape[0]}")
 V = vetorizar_regras(df, colunas)
+# print(f"Regras vetorizadas (antes da remoção de duplicadas): {V.shape[0]}")
+
+# # Únicos + contagem de quantas regras colapsaram em cada vetor
+# V_unicos, indices_inversos, contagens = np.unique(
+#     V, axis=0, return_inverse=True, return_counts=True
+# )
+# print(f"Vetores únicos (depois da remoção de duplicadas): {V_unicos.shape[0]}")
+# print(f"Total de duplicatas removidas: {V.shape[0] - V_unicos.shape[0]}")
+
+# # Distribuição de quantas regras colapsam por vetor único (útil para ver o tamanho dos grupos)
+# print("\nDistribuição de colapsos (regras por vetor único):")
+# print(pd.Series(contagens).describe())
+
+# # Top vetores mais colapsados (possíveis 'hub' patterns)
+# top_colapsos = pd.Series(contagens).sort_values(ascending=False).head(10)
+# print("\nTop 10 vetores com mais regras colapsadas:")
+# print(top_colapsos)
+
+
 print(f"Shape da matriz de vetores: {V.shape}")
 print(V.dtype)
 # =====================================================
