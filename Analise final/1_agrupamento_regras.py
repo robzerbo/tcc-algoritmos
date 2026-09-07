@@ -6,14 +6,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
-import umap
-from sklearn.preprocessing import MinMaxScaler, StandardScaler
-
-from sklearn.metrics import (
-    silhouette_score,
-    davies_bouldin_score,
-    calinski_harabasz_score
-)
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score
 
 PASTA_SAIDA = "resultado_hdbscan"
 os.makedirs(PASTA_SAIDA, exist_ok=True)
@@ -22,7 +16,7 @@ os.makedirs(PASTA_SAIDA, exist_ok=True)
 # CARREGAR DADOS
 # ======================================
 
-arquivo = "RA_CORR_54_SUP_15_LIFT_18"
+arquivo = "RA_CORR_TARGET_SUP_10_LIFT_20"
 
 df = pd.read_csv(
         arquivo+'.csv',
@@ -86,8 +80,8 @@ print(V.dtype)
 # ======================================
 
 clusterer = hdbscan.HDBSCAN(
-    min_cluster_size=10,
-    min_samples=10,
+    min_cluster_size=30,
+    min_samples=11,
     metric= 'euclidean',
     gen_min_span_tree=True,
 )
@@ -193,25 +187,6 @@ plt.ylabel("Frequência")
 
 plt.tight_layout()
 plt.savefig(os.path.join(PASTA_SAIDA, "distribuicao_clusters.png"))
-plt.close()
-
-# ======================================
-# PROBABILIDADES DOS CLUSTERS
-# ======================================
-
-plt.figure(figsize=(10,6))
-
-plt.hist(
-    clusterer.probabilities_,
-    bins=30
-)
-
-plt.title("Confiança do HDBSCAN")
-plt.xlabel("Probabilidade")
-plt.ylabel("Frequência")
-
-plt.tight_layout()
-plt.savefig(os.path.join(PASTA_SAIDA, "probabilidades_hdbscan.png"))
 plt.close()
 
 # ======================================
