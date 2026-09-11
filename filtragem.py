@@ -410,56 +410,56 @@ def reduzDimencionalidade(df):
     df = df.copy()
     
     # TP_FAIXA_ETARIA
-    mapTP_FAIXA_ETARIA = {
-        1 : 1,
-        2 : 2,
-        3 : 3,
-        4 : 4,
-        5 : 5,
-        6 : 6,
-        7 : 6,
-        8 : 6,
-        9 : 7,
-        10 : 7,
-        11 : 7,
-        12 : 8,
-        13 : 8,
-        14 : 8,
-        15 : 8,
-        16 : 8,
-        17 : 8,
-        18 : 8,
-        19 : 8,
-        20 : 8
-    }
+    # mapTP_FAIXA_ETARIA = {
+    #     1 : 1,
+    #     2 : 2,
+    #     3 : 3,
+    #     4 : 4,
+    #     5 : 5,
+    #     6 : 6,
+    #     7 : 6,
+    #     8 : 6,
+    #     9 : 7,
+    #     10 : 7,
+    #     11 : 7,
+    #     12 : 8,
+    #     13 : 8,
+    #     14 : 8,
+    #     15 : 8,
+    #     16 : 8,
+    #     17 : 8,
+    #     18 : 8,
+    #     19 : 8,
+    #     20 : 8
+    # }
     
-    df['TP_FAIXA_ETARIA'] = df['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
+    # df['TP_FAIXA_ETARIA'] = df['TP_FAIXA_ETARIA'].map(mapTP_FAIXA_ETARIA)
     
     # Q005: Quantidade de moradores da residência
-    mapQ005 = {
-        1 : 'A',
-        2 : 'B',
-        3 : 'B',
-        4 : 'C',
-        5 : 'C',
-        6 : 'D',
-        7 : 'D',
-        8 : 'E',
-        9 : 'E',
-        10 : 'E',
-        11 : 'E',
-        12 : 'E',
-        13 : 'E',
-        14 : 'E',
-        15 : 'E',
-        16 : 'E',
-        17 : 'E',
-        18 : 'E',
-        19 : 'E',
-        20 : 'E'
-    }
+    # mapQ005 = {
+    #     1 : 'A',
+    #     2 : 'B',
+    #     3 : 'B',
+    #     4 : 'C',
+    #     5 : 'C',
+    #     6 : 'D',
+    #     7 : 'D',
+    #     8 : 'E',
+    #     9 : 'E',
+    #     10 : 'E',
+    #     11 : 'E',
+    #     12 : 'E',
+    #     13 : 'E',
+    #     14 : 'E',
+    #     15 : 'E',
+    #     16 : 'E',
+    #     17 : 'E',
+    #     18 : 'E',
+    #     19 : 'E',
+    #     20 : 'E'
+    # }
     
-    df['Q005'] = df['Q005'].map(mapQ005)
+    # df['Q005'] = df['Q005'].map(mapQ005)
     
     # Q006: Renda familiar (Mudei pra ficar de acordo com o IBGE)
     mapQ006 = {
@@ -485,37 +485,37 @@ def reduzDimencionalidade(df):
     df['Q006'] = df['Q006'].map(mapQ006)
 
     # SG_UF_PROVA: estado -> região
-    mapSG_UF_PROVA = {
-        'AC': 'N',
-        'AP': 'N',
-        'AM': 'N',
-        'PA': 'N',
-        'RO': 'N',
-        'RR': 'N',
-        'TO': 'N',
-        'AL': 'ND',
-        'BA': 'ND',
-        'CE': 'ND',
-        'MA': 'ND',
-        'PB': 'ND',
-        'PE': 'ND',
-        'PI': 'ND',
-        'RN': 'ND',
-        'SE': 'ND',
-        'DF': 'CO',
-        'GO': 'CO',
-        'MT': 'CO',
-        'MS': 'CO',
-        'ES': 'SD',
-        'MG': 'SD',
-        'RJ': 'SD',
-        'SP': 'SD',
-        'PR': 'S',
-        'RS': 'S',
-        'SC': 'S'
-    }
+    # mapSG_UF_PROVA = {
+    #     'AC': 'N',
+    #     'AP': 'N',
+    #     'AM': 'N',
+    #     'PA': 'N',
+    #     'RO': 'N',
+    #     'RR': 'N',
+    #     'TO': 'N',
+    #     'AL': 'ND',
+    #     'BA': 'ND',
+    #     'CE': 'ND',
+    #     'MA': 'ND',
+    #     'PB': 'ND',
+    #     'PE': 'ND',
+    #     'PI': 'ND',
+    #     'RN': 'ND',
+    #     'SE': 'ND',
+    #     'DF': 'CO',
+    #     'GO': 'CO',
+    #     'MT': 'CO',
+    #     'MS': 'CO',
+    #     'ES': 'SD',
+    #     'MG': 'SD',
+    #     'RJ': 'SD',
+    #     'SP': 'SD',
+    #     'PR': 'S',
+    #     'RS': 'S',
+    #     'SC': 'S'
+    # }
 
-    df['SG_UF_PROVA'] = df['SG_UF_PROVA'].map(mapSG_UF_PROVA)
+    # df['SG_UF_PROVA'] = df['SG_UF_PROVA'].map(mapSG_UF_PROVA)
 
     print("Redução de Dimensionalidade concluída!")
     
@@ -1248,12 +1248,12 @@ colunasMapeamento = [
 # Abertura da base
 nome_base = 'base_clusterizada_RENOMEADA'
 
-df = pd.read_csv(
-    nome_base+'.csv',
-    encoding='latin1',
-    sep=';',
-    # chunksize=600000
-)
+# df = pd.read_csv(
+#     nome_base+'.csv',
+#     encoding='latin1',
+#     sep=';',
+#     # chunksize=600000
+# )
 
 # print(df.columns.to_list())
 # ==============================================================================================================
@@ -1281,36 +1281,3 @@ df = pd.read_csv(
 # removeColunasChunk(df, colunasMapeamento)
 
 # ==============================================================================================================
-
-# 5 - Categoriza notas para usar no fp-growth e remove as notas das 5 areas (usar sem chunk)
-# categorizaNota2(df)
-
-# opcional -> renomear valores de atributos para mostrar nos graficos da clusterização
-
-# renomeiaValoresAtributos(df)
-
-colEntropia = [
-    # 'Q017', 'Q012', 'Q015', 'Q007', 'Q025', 'Q011', 'Q014', 'Q016', 'Q023'
-    'MaqLavLouca', 'Geladeira', 'MaqSecRoupa', 'EmpDom', 'Internet', 'Moto', 'MaqLavRoupa', 'MicroOndas', 'TelFixo'
-]
-
-colEntropiaCramerC0 = [
-    # entropia < 0.5
-    'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q015', 'Q025', 'Q011', 'Q014', 'Q023', 'Q016', 'TP_FAIXA_ETARIA',
-]
-
-colFreq = [
-    'Q007', 'Q012', 'Q017', 'Q023', 'Q025', 'TP_ESTADO_CIVIL', 'TP_NACIONALIDADE'
-    # 'Q017', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL', 'Q012', 'Q007', 'Q025', 'Q023', 'Q020', 'Q015', 'TP_ESCOLA', 'MEDIA_GERAL_CAT', 'Q021', 'Q011', 'Q018'
-
-]
-
-colInteressante = [
-    'Q007', 'Q008', 'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016', 'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025', 'TP_NACIONALIDADE', 'TP_ESTADO_CIVIL',
-]
-
-# removeColunasChunk(df, colFreq)
-
-# reonomeiaColunas(df)
-
-categorizaNota2(df)

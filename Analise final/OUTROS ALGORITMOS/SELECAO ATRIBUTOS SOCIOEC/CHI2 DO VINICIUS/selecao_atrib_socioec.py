@@ -17,7 +17,7 @@ from sklearn.feature_selection import chi2, SelectKBest
 # ---------------------------------------------------------------
 # 1. Carregar os dados
 # ---------------------------------------------------------------
-CAMINHO_DADOS = "matriz_aluno_habilidade_com_cluster.csv"  # AJUSTAR
+CAMINHO_DADOS = "matriz_aluno_habilidade.csv"  # AJUSTAR
 
 df = pd.read_csv(CAMINHO_DADOS, encoding="latin1")
 

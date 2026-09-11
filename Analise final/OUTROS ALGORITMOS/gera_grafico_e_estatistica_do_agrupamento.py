@@ -660,6 +660,199 @@ def export_perfil_assinatura_clusters(tabela_geral, top_n=10):
     return out
 
 
+# -----------------------------------------------------------------------
+# Mapeamento habilidade -> competência de área, por área (LC, CH, CN, MT),
+# conforme a Matriz de Referência do ENEM/INEP. As faixas seguem a ordem em
+# que as competências aparecem no documento oficial (ex.: em Matemática,
+# H19 a H23 pertencem à competência 5, "Álgebra").
+# -----------------------------------------------------------------------
+COMPETENCIA_MAP = {
+    "LC": {
+        **{h: 1 for h in range(1, 5)}, **{h: 2 for h in range(5, 9)},
+        **{h: 3 for h in range(9, 12)}, **{h: 4 for h in range(12, 15)},
+        **{h: 5 for h in range(15, 18)}, **{h: 6 for h in range(18, 21)},
+        **{h: 7 for h in range(21, 25)}, **{h: 8 for h in range(25, 28)},
+        **{h: 9 for h in range(28, 31)},
+    },
+    "MT": {
+        **{h: 1 for h in range(1, 6)}, **{h: 2 for h in range(6, 10)},
+        **{h: 3 for h in range(10, 15)}, **{h: 4 for h in range(15, 19)},
+        **{h: 5 for h in range(19, 24)}, **{h: 6 for h in range(24, 27)},
+        **{h: 7 for h in range(27, 31)},
+    },
+    "CN": {
+        **{h: 1 for h in range(1, 5)}, **{h: 2 for h in range(5, 8)},
+        **{h: 3 for h in range(8, 13)}, **{h: 4 for h in range(13, 17)},
+        **{h: 5 for h in range(17, 20)}, **{h: 6 for h in range(20, 24)},
+        **{h: 7 for h in range(24, 28)}, **{h: 8 for h in range(28, 31)},
+    },
+    "CH": {
+        **{h: 1 for h in range(1, 6)}, **{h: 2 for h in range(6, 11)},
+        **{h: 3 for h in range(11, 16)}, **{h: 4 for h in range(16, 21)},
+        **{h: 5 for h in range(21, 26)}, **{h: 6 for h in range(26, 31)},
+    },
+}
+
+# Rótulo por extenso de cada competência (vai para o CSV; nos gráficos o
+# eixo X usa só "C1", "C2"... para não poluir, mesmo padrão já usado com
+# H1, H2... nos gráficos de habilidade).
+COMPETENCIA_LABEL = {
+    ("LC", 1): "Tecnologias da comunicação e informação",
+    ("LC", 2): "Língua estrangeira moderna",
+    ("LC", 3): "Linguagem corporal",
+    ("LC", 4): "Arte",
+    ("LC", 5): "Texto literário",
+    ("LC", 6): "Sistemas simbólicos das linguagens",
+    ("LC", 7): "Confronto de opiniões/pontos de vista",
+    ("LC", 8): "Língua portuguesa/norma padrão",
+    ("LC", 9): "Impacto social das tecnologias de comunicação",
+    ("MT", 1): "Números",
+    ("MT", 2): "Geometria",
+    ("MT", 3): "Grandezas e medidas",
+    ("MT", 4): "Variação de grandezas",
+    ("MT", 5): "Álgebra",
+    ("MT", 6): "Gráficos e tabelas",
+    ("MT", 7): "Estatística e probabilidade",
+    ("CN", 1): "Ciência como construção humana",
+    ("CN", 2): "Tecnologias associadas às ciências",
+    ("CN", 3): "Degradação/conservação ambiental",
+    ("CN", 4): "Interações organismo-ambiente/saúde",
+    ("CN", 5): "Métodos das ciências naturais",
+    ("CN", 6): "Física",
+    ("CN", 7): "Química",
+    ("CN", 8): "Biologia",
+    ("CH", 1): "Elementos culturais/identidades",
+    ("CH", 2): "Transformação dos espaços geográficos",
+    ("CH", 3): "Instituições sociais/políticas/econômicas",
+    ("CH", 4): "Transformações técnicas e tecnológicas",
+    ("CH", 5): "Cidadania e democracia",
+    ("CH", 6): "Sociedade e natureza",
+}
+
+
+def habilidade_competencia(col, prefixo):
+    """'MT_H23' -> nº da competência de área a que ela pertence (ex.: 5,
+    Álgebra), consultando COMPETENCIA_MAP."""
+    return COMPETENCIA_MAP[prefixo][habilidade_num(col, prefixo)]
+
+
+def _taxa_acerto_por_competencia(df, area, cluster_col="CLUSTER"):
+    """DataFrame cluster x competência (% de acerto, 0 a 100) para uma área:
+    para cada cluster, é a média das % de acerto das habilidades que
+    compõem aquela competência — não uma taxa recalculada sobre as
+    respostas brutas, e sim a média das médias já usadas em
+    plot_habilidades, para manter os dois níveis de análise consistentes
+    entre si. Retorna também a lista ordenada de nºs de competência e os
+    rótulos curtos usados no eixo X (C1, C2, ...).
+    """
+    cols = [c for c in df.columns if c.startswith(f"{area}_H")]
+    cols = sorted(cols, key=lambda c: habilidade_num(c, area))
+    if not cols:
+        return None, [], []
+
+    taxa_habilidade = df.groupby(cluster_col)[cols].mean().reindex(CLUSTERS_ORDER) * 100
+    comp_de_cada_col = {c: habilidade_competencia(c, area) for c in cols}
+    competencias = sorted(set(comp_de_cada_col.values()))
+
+    taxa_comp = pd.DataFrame(
+        {comp: taxa_habilidade[[c for c in cols if comp_de_cada_col[c] == comp]].mean(axis=1)
+         for comp in competencias},
+        index=taxa_habilidade.index,
+    )
+    labels = [f"C{n}" for n in competencias]
+    return taxa_comp, competencias, labels
+
+
+def plot_competencias(df, areas=AREAS, cluster_col="CLUSTER", kind=DEFAULT_KIND):
+    """Mesmo espírito de plot_habilidades, mas no nível de competência de
+    área: cada ponto do eixo X é uma competência (C1, C2, ...), e o valor
+    plotado é a média das % de acerto das habilidades que a compõem, por
+    cluster. Um arquivo .png por área.
+
+    kind="line": uma linha colorida por cluster (padrão).
+    kind="heatmap": grade cluster × competência coloreada por % de acerto.
+    """
+    if kind not in ("line", "heatmap"):
+        raise ValueError("kind precisa ser 'line' ou 'heatmap'")
+
+    for area in areas:
+        taxa_comp, competencias, labels_x = _taxa_acerto_por_competencia(df, area, cluster_col)
+        if taxa_comp is None:
+            print(f"Nenhuma coluna de habilidade encontrada para a área {area} — pulando.")
+            continue
+
+        fig, ax = plt.subplots(figsize=(7.5, 5))
+        if kind == "heatmap":
+            im = ax.imshow(taxa_comp.values, cmap=SEQ_BLUE, vmin=0, vmax=100, aspect="auto")
+            ax.set_xticks(range(len(competencias)))
+            ax.set_xticklabels(labels_x, fontsize=9)
+            ax.set_yticks(range(len(taxa_comp)))
+            ax.set_yticklabels([cluster_label(c) for c in taxa_comp.index], fontsize=9)
+            fig.colorbar(im, ax=ax, shrink=0.8, label="% de acerto")
+        else:  # line
+            x = range(len(competencias))
+            for c in CLUSTERS_ORDER:
+                ax.plot(
+                    x, taxa_comp.loc[c].values,
+                    color=CLUSTER_COLORS[c], linewidth=2, marker="o",
+                    markersize=5, markeredgewidth=0, label=cluster_label(c),
+                )
+            ax.set_xticks(list(x))
+            ax.set_xticklabels(labels_x, fontsize=9)
+            ax.set_ylim(0, 100)
+            ax.set_ylabel("% de acerto (média das habilidades da competência)")
+            ax.grid(axis="x", visible=False)
+            _legend_below(ax, y=-0.18)
+
+        ax.set_title(AREA_LABEL[area], fontsize=11)
+        save_fig(fig, f"05b_competencias_{slugify(AREA_LABEL[area])}_{kind}.png")
+
+
+def export_competencias_detalhado(df, areas=AREAS, cluster_col="CLUSTER"):
+    """Uma linha por competência de área, com a % de acerto (média das
+    habilidades que a compõem) por cluster, a % de acerto global da
+    competência, o nº de habilidades que entraram na média e o gap (em
+    pontos percentuais) entre o cluster de maior e o de menor acerto — o
+    equivalente de export_habilidades_detalhado, um nível acima.
+
+    Gera um CSV por área e um CSV único com todas as áreas juntas.
+    """
+    todas_linhas = []
+
+    for area in areas:
+        taxa_comp, competencias, _ = _taxa_acerto_por_competencia(df, area, cluster_col)
+        if taxa_comp is None:
+            continue
+
+        cols = [c for c in df.columns if c.startswith(f"{area}_H")]
+        comp_de_cada_col = {c: habilidade_competencia(c, area) for c in cols}
+
+        linhas_area = []
+        for comp in competencias:
+            cols_da_comp = [c for c in cols if comp_de_cada_col[c] == comp]
+            linha = {
+                "area": AREA_LABEL[area],
+                "competencia": comp,
+                "competencia_label": COMPETENCIA_LABEL[(area, comp)],
+                "n_habilidades": len(cols_da_comp),
+            }
+            for c in CLUSTERS_ORDER:
+                linha[f"{cluster_label(c)}_pct_acerto"] = round(taxa_comp.loc[c, comp], 2)
+
+            valores = [taxa_comp.loc[c, comp] for c in CLUSTERS_ORDER]
+            linha["global_pct_acerto"] = round(df[cols_da_comp].mean().mean() * 100, 2)
+            linha["gap_pontos_percentuais"] = round(max(valores) - min(valores), 2)
+
+            linhas_area.append(linha)
+            todas_linhas.append(linha)
+
+        tabela_area = pd.DataFrame(linhas_area)
+        save_csv(tabela_area, f"05b_competencias_detalhado_{slugify(AREA_LABEL[area])}.csv", index=False)
+
+    tabela_geral = pd.DataFrame(todas_linhas)
+    save_csv(tabela_geral, "05b_competencias_detalhado_todas_areas.csv", index=False)
+    return tabela_geral
+
 # ---------------------------------------------------------------------------
 # Executa tudo e salva cada gráfico em graficos/ e cada tabela em csv_exports/
 # ---------------------------------------------------------------------------
@@ -682,10 +875,8 @@ export_media_habilidades_por_area(df)
 export_ranking_disparidade_habilidades(tabela_geral_habilidades, top_n=30)
 export_perfil_assinatura_clusters(tabela_geral_habilidades, top_n=10)
 
-# Para gerar também a versão em heatmap (fica em arquivos separados, não
-# sobrescreve os de linha — o nome do arquivo já indica o tipo):
-# plot_perfil_socioeconomico(df, kind="heatmap")
-# plot_habilidades(df, kind="heatmap")
+plot_competencias(df, kind=DEFAULT_KIND)
+export_competencias_detalhado(df)
 
 print(f"\nTodos os gráficos foram salvos em: {os.path.abspath(OUTPUT_DIR)}")
 print(f"Todos os CSVs foram salvos em: {os.path.abspath(CSV_DIR)}")
