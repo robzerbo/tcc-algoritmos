@@ -121,7 +121,7 @@ def save_fig(fig, nome_arquivo):
 # Carga dos dados
 # ---------------------------------------------------------------------------
 
-DATA_PATH = "matriz_aluno_habilidade_com_cluster.csv"
+DATA_PATH = "M_FTM_C.csv"
 
 df = pd.read_csv(DATA_PATH, sep=None, engine="python")
 df["CLUSTER"] = df["CLUSTER"].astype("Int64")
@@ -302,9 +302,13 @@ DEMOGRAFICAS = {
 
 
 def crosstab_100(df, coluna, cluster_col="CLUSTER", max_categorias=8):
-    serie = df[coluna].astype("category")
-    top = serie.value_counts().index[: max_categorias - 1]
-    serie_agrupada = serie.where(serie.isin(top), other="Outros")
+    serie = df[coluna]
+    contagem = serie.value_counts()
+    top = contagem.index[: max_categorias - 1]
+    if len(contagem) > len(top):
+        serie_agrupada = serie.where(serie.isin(top), other="Outros")
+    else:
+        serie_agrupada = serie
     tab = pd.crosstab(df[cluster_col], serie_agrupada, normalize="index") * 100
     return tab.reindex(CLUSTERS_ORDER, axis=0)
 

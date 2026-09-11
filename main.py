@@ -1,5 +1,7 @@
 import pandas as pd
-from filtragem import filtraTodosParametros, removeColunas, reduzDimencionalidade, mapeiaRespostasGabarito, resultadoDeACertosPorArea, removeColunas, categorizaNota1
+from filtragem import filtraTodosParametros, removeColunas, reduzDimencionalidade, removeColunas
+from mapeamento import mapeiaRespostasGabarito, resultadoDeACertosPorArea, mapeiaPerguntaParaHabilidade
+
 
 BASE = 'M'
 
@@ -39,14 +41,17 @@ def aplicarFiltragem(df):
         # Coluna de respostas, gabarito e código de prova retiradas apos mapeamento e descoberta de acertos/erros
         'TX_RESPOSTAS_CN', 'TX_RESPOSTAS_CH', 'TX_RESPOSTAS_LC', 'TX_RESPOSTAS_MT',
         'TX_GABARITO_CN', 'TX_GABARITO_CH', 'TX_GABARITO_LC', 'TX_GABARITO_MT',
-        'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT',
+        'CO_PROVA_CN', 'CO_PROVA_CH', 'CO_PROVA_LC', 'CO_PROVA_MT'
+    ]
+
+    questoesAnuladas = [
         # Questões anuladas
         'P_Q161_MT', 'P_Q164_MT'
     ]
 
     # 1 - Filtrar a base retirando registros e atributos que não serão úteis
 
-    # 1.1 - Retirar registros irrelevantes
+    # 1.1 - Retirar participantes irregulares
     df = filtraTodosParametros(df)
 
     # 1.2 - Retirar atributos irrelevantes
@@ -61,11 +66,17 @@ def aplicarFiltragem(df):
     # 4.1 - Derivar acerto por questao e área
     df = resultadoDeACertosPorArea(df)
 
-    # 4.2 - Remove as colunas usadas no mapeamento
+    # 4.2 - Remover as colunas anuladas
+    df = removeColunas(df, questoesAnuladas)
+
+    # 4.2 - Mapear as questões para habilidades, incluindo as questões de língua estrangeira do LC
+    df = mapeiaPerguntaParaHabilidade(df)
+
+    # 4.3 - Remover as colunas usadas no mapeamento
     df = removeColunas(df, colunasMapeamento)
 
     df.to_csv(
-        BASE+'_FILTRADO.csv',
+        BASE+'_FTM.csv',
         sep=';',
         encoding='latin1'
     )

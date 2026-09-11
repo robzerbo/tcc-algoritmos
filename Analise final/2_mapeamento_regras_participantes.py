@@ -573,7 +573,7 @@ if __name__ == "__main__":
 
     # --- Matriz estudante x descritor (0/1), sintética, em escala maior
     #     para demonstrar o processamento em blocos ----------------------
-    matriz_habilidade = 'matriz_aluno_habilidade_conjuntivo'
+    matriz_habilidade = 'M_FTM'
     student_matrix = pd.read_csv(
         matriz_habilidade + '.csv',
         # encoding='latin1',
@@ -600,4 +600,4 @@ if __name__ == "__main__":
     # Exemplo de exportação para você aplicar o FP-Growth manualmente por
     # cluster (descomente para salvar):
     base_final = base_com_cluster.drop(columns=["ID_ALUNO"])
-    base_final.to_csv("matriz_aluno_habilidade_com_cluster.csv", index=False)
+    base_final.to_csv(matriz_habilidade+"_C.csv", index=False)
