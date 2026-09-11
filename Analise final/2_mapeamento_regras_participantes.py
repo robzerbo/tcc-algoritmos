@@ -158,7 +158,7 @@ def compute_cluster_profiles(
     antecedents_col: str = "antecedents",
     consequents_col: str = "consequents",
     top_n: int | None = None,
-    min_frequency: float = 0.0,
+    min_frequency: float = 0.05,
     noise_label: int = -1,
 ) -> dict[int, frozenset]:
     """Calcula o perfil dominante (conjunto B) de cada cluster de regras.

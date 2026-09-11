@@ -17,9 +17,9 @@ from sklearn.feature_selection import chi2, SelectKBest
 # ---------------------------------------------------------------
 # 1. Carregar os dados
 # ---------------------------------------------------------------
-CAMINHO_DADOS = "matriz_aluno_habilidade_conjuntivo.csv"  # AJUSTAR
+CAMINHO_DADOS = "matriz_aluno_habilidade_com_cluster.csv"  # AJUSTAR
 
-df = pd.read_csv(CAMINHO_DADOS, sep=";", encoding="latin1")
+df = pd.read_csv(CAMINHO_DADOS, encoding="latin1")
 
 COLUNAS_SOCIO = [
     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA',

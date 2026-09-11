@@ -10,7 +10,7 @@ import gc
 ARQUIVO = "matriz_aluno_habilidade_conjuntivo" 
 SUPPORT = 0.1
 CONFIDENCE = 0.7 
-LIFT = 1.5
+LIFT = 1.0
 # CROSS_SUPPORT_THRESHOLD = 0.01
 # MAX_FREQ = 0.80
 

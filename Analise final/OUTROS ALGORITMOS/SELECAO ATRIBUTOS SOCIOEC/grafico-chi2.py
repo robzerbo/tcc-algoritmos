@@ -54,10 +54,10 @@ if ESCALA_LOG:
 else:
     ax.set_ylabel("Estatistica Chi-Square ($\\chi^2$)")
 
-ax.set_xlabel("Variavel socioeconomica")
+ax.set_xlabel("Variável socioeconômica")
 ax.set_title(
-    "Associacao entre variaveis socioeconomicas e desempenho\n"
-    "(quartil superior da media das 4 notas objetivas)",
+    "Associação entre variáveis socioeconomicas e desempenho\n"
+    "(quartil superior da média das 4 notas objetivas)",
     fontsize=12,
 )
 
@@ -80,7 +80,7 @@ plt.tight_layout()
 # 4. Salvar
 # ---------------------------------------------------------------
 fig.savefig("chi2_variaveis_socioeconomicas.png", dpi=300, bbox_inches="tight")
-fig.savefig("chi2_variaveis_socioeconomicas.pdf", bbox_inches="tight")  # vetor p/ LaTeX
+# fig.savefig("chi2_variaveis_socioeconomicas.pdf", bbox_inches="tight")  # vetor p/ LaTeX
 print("Grafico salvo em chi2_variaveis_socioeconomicas.png / .pdf")
 
 plt.show()

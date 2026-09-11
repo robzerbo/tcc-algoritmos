@@ -80,8 +80,8 @@ print(V.dtype)
 # ======================================
 
 clusterer = hdbscan.HDBSCAN(
-    min_cluster_size=30,
-    min_samples=11,
+    min_cluster_size=40,
+    min_samples=7,
     metric= 'euclidean',
     gen_min_span_tree=True,
 )

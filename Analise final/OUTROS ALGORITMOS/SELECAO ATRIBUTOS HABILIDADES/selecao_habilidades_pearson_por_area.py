@@ -4,8 +4,8 @@ import pandas as pd
 # Config
 # ---------------------------------------------------------------------------
 
-CAMINHO_CSV = "matriz_aluno_habilidade_conjuntivo.csv"
-SEP = ";"
+CAMINHO_CSV = "matriz_aluno_habilidade_com_cluster.csv"
+# SEP = ";"
 SAIDA_CSV = "correlacao_habilidades_por_area.csv"
 
 AREAS_NOTA = {
@@ -71,7 +71,7 @@ def correlacao_por_area(df, colunas, areas_nota):
 
 
 if __name__ == "__main__":
-    df = pd.read_csv(CAMINHO_CSV, sep=SEP)
+    df = pd.read_csv(CAMINHO_CSV)
     resultado = correlacao_por_area(df, colunas_q, AREAS_NOTA)
     resultado.to_csv(SAIDA_CSV, index=False, sep=";")
     print(f"salvo: {SAIDA_CSV} ({len(resultado)} linhas)")

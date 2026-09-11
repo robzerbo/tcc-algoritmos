@@ -7,7 +7,7 @@ import pandas as pd
 
 ARQUIVO_ENTRADA = "RA_CORR_TARGET_SUP_10"
 PASTA_SAIDA = "resultado_recorte_regras"
-LIMIAR_LIFT = 2.4
+LIMIAR_LIFT = 1.8
 
 # ==========================
 # CRIA PASTA DE SAÍDA
