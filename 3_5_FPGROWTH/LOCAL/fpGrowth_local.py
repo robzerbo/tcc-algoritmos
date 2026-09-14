@@ -13,11 +13,28 @@ warnings.filterwarnings(
 # =========================
 # CONFIGURAÇÕES
 # =========================
-ARQUIVO = "matriz_aluno_habilidade_com_cluster_30_11"
+ARQUIVO = "M_FTM_C"
 
-COLUNA_CLUSTER = "CLUSTER"  
+COLUNA_CLUSTER = "CLUSTER"
 
 PASTA_SAIDA = "resultados_fpgrowth"
+
+# Melhoria relativa mínima de lift que uma regra precisa ter sobre a sua
+# melhor generalização disponível (outra regra cujo itemset total é
+# subconjunto próprio do dela) para não ser considerada redundante.
+# Ex.: 0.02 = a regra mais específica precisa ter lift pelo menos 2% maior
+# do que a melhor generalização; caso contrário ela é removida e a
+# generalização (mais simples) é quem permanece.
+#
+# Usamos sempre LIFT como métrica de comparação nesse filtro, nunca
+# confiança: quando o antecedente é fixo e o consequente cresce, a
+# confiança cai por construção matemática (suporte é anti-monótono), então
+# comparar confiança nesse eixo não carrega informação nenhuma sobre se a
+# regra mais específica vale a pena. O lift, por normalizar pela
+# probabilidade marginal do consequente, é comparável nos três casos de
+# regra aninhada (mesmo consequente, mesmo antecedente, ou caso misto em
+# que um item muda de lado entre antecedente/consequente).
+MELHORIA_MINIMA_LIFT = 0.05
 
 # Colunas socioeconômicas: 33 (Todas)
 # COLUNAS_SOCIO = [
@@ -28,29 +45,11 @@ PASTA_SAIDA = "resultados_fpgrowth"
 #     'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025',
 # ]
 
-# Colunas socioeconômicas: CORR >= 0,3 (23)
-# COLUNAS_SOCIO = [
-#     "Q001", "Q002", "Q003", "Q004", "Q006", "Q007", "Q008",
-#     "Q009", "Q010", "Q012", "Q013", "Q014", "Q016", "Q017",
-#     "Q018", "Q019", "Q021", "Q022", "Q024", "Q025",
-#     "SG_UF_PROVA", "TP_COR_RACA", "TP_ESCOLA"
-# ]
+# chi2 corrigido >= 0,3
+COLUNAS_SOCIO = ['TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q008', 'Q024']
 
-# Colunas socioeconômicas: CORR >= 0,4 (18)
-# COLUNAS_SOCIO = [
-#     "Q001", "Q002", "Q003", "Q004", "Q006", "Q008", "Q009",
-#     "Q010", "Q013", "Q014", "Q016", "Q018", "Q019", "Q021",
-#     "Q022", "Q024", "SG_UF_PROVA", "TP_ESCOLA"
-# ]
-
-# COLUNAS SELECIONADAS VIA CHI-SQUARE
-# 10
-# COLUNAS_SOCIO = ['TP_ESCOLA', 'TP_LINGUA', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q018', 'Q019', 'Q024']
-# 15
-COLUNAS_SOCIO = ['TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q013', 'Q016', 'Q018', 'Q019', 'Q024']
-# 20
-# COLUNAS_SOCIO = ['TP_COR_RACA', 'TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q010', 'Q013', 'Q016', 'Q017', 'Q018', 'Q019', 'Q021', 'Q022', 'Q023', 'Q024']
-
+# chi2 corrigido >= 0,2
+# COLUNAS_SOCIO = ['TP_COR_RACA', 'TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 'Q013', 'Q014', 'Q016', 'Q018', 'Q019', 'Q022', 'Q024']
 
 # Colunas de habilidades da prova: 119 (Todas)
 COLUNAS_HABILIDADES = [
@@ -90,11 +89,84 @@ def construir_transacoes(df_subset, colunas, modo):
     return transactions
 
 
+def poda_regras_dominadas(rules, melhoria_minima_relativa):
+    """
+    Remove regras cujo itemset total (antecedente ∪ consequente) é
+    superconjunto próprio do itemset de outra regra presente no mesmo
+    conjunto, quando o lift não melhora o suficiente sobre a melhor
+    generalização disponível.
+
+    Esse único teste (baseado em subconjunto de itemset, sem se importar
+    de que lado do "→" cada item está) cobre de forma unificada os três
+    tipos de redundância entre regras aninhadas:
+      1) mesmo consequente, antecedente cresce;
+      2) mesmo antecedente, consequente cresce;
+      3) caso misto: nem antecedente nem consequente batem exatamente,
+         mas o itemset total de uma regra é subconjunto do da outra
+         (por exemplo um item que migra de lado entre as duas regras).
+
+    A comparação é sempre feita em cima do LIFT (nunca confiança), pelos
+    motivos explicados no comentário de MELHORIA_MINIMA_LIFT acima.
+
+    Regras sem nenhuma generalização presente no conjunto (itemset
+    "mínimo" dentro do conjunto de regras) são sempre mantidas — não há
+    nada para comparar.
+
+    Importante: a decisão de manter/remover cada regra é calculada em
+    cima do conjunto ORIGINAL completo (antes de remover qualquer coisa),
+    não de forma sequencial — assim o resultado não depende da ordem de
+    remoção, e cada regra é avaliada de forma independente contra a
+    melhor generalização que ela tinha disponível.
+    """
+
+    n = len(rules)
+    if n <= 1:
+        return rules
+
+    rules = (
+        rules.sort_values(['lift', 'confidence'], ascending=[False, False])
+        .drop_duplicates(subset='itemset', keep='first')
+    )
+
+    itemsets = rules['itemset'].tolist()
+    lifts = rules['lift'].tolist()
+    tamanhos = [len(s) for s in itemsets]
+
+    manter = [True] * n
+
+    for i in range(n):
+        itemset_i = itemsets[i]
+        tam_i = tamanhos[i]
+        melhor_generalizacao = None
+
+        for j in range(n):
+            if i == j:
+                continue
+            # uma generalização precisa ter itemset estritamente menor
+            # (checagem barata antes do teste de subconjunto, mais caro)
+            if tamanhos[j] >= tam_i:
+                continue
+            if itemsets[j] < itemset_i:  # subconjunto próprio
+                if melhor_generalizacao is None or lifts[j] > melhor_generalizacao:
+                    melhor_generalizacao = lifts[j]
+
+        if melhor_generalizacao is not None:
+            melhoria = (lifts[i] - melhor_generalizacao) / melhor_generalizacao
+            if melhoria < melhoria_minima_relativa:
+                manter[i] = False
+
+    n_removidas = manter.count(False)
+    if n_removidas:
+        print(f"Regras removidas por dominância de uma generalização (limiar de melhoria de lift = {melhoria_minima_relativa}): {n_removidas}")
+
+    return rules[pd.Series(manter, index=rules.index)]
+
+
 def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save_prefix):
     """
     Pipeline completo (transações -> one-hot -> filtro de suporte -> FP-Growth ->
-    regras -> filtro -> deduplicação -> salvar CSV) para um subconjunto de colunas
-    (socioeconômico OU habilidades) dentro de um único cluster.
+    regras -> filtro -> deduplicação -> poda de dominância -> salvar CSV) para um
+    subconjunto de colunas (socioeconômico OU habilidades) dentro de um único cluster.
     """
     print(f"--- Rodando FP-Growth para: {save_prefix} ---")
     print("Registros no cluster:", len(df_subset))
@@ -165,25 +237,40 @@ def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save
         return
 
     rules = rules.copy()
+
+    # Itemset total (antecedente ∪ consequente) como frozenset. Mantemos
+    # antecedents/consequents como frozenset até o fim do processamento —
+    # só viram string formatada na hora de salvar o CSV, no final.
+    rules['itemset'] = rules.apply(
+        lambda r: frozenset(r['antecedents']) | frozenset(r['consequents']), axis=1
+    )
+
+    # ---- Filtro 1: mesmo itemset total, divisões diferentes entre antecedente/consequente ----
+    # Duas regras vindas do mesmo itemset (A∪C idêntico) têm o mesmo suporte
+    # de A∪C por definição — o que muda é só a divisão antecedente/consequente,
+    # que afeta confiança e lift. Ficamos só com a divisão de maior lift.
+    antes = len(rules)
+    rules = (
+        rules.sort_values('lift', ascending=False)
+        .drop_duplicates(subset='itemset', keep='first')
+    )
+    print(f"Regras após remoção de partições duplicadas do mesmo itemset: {len(rules)} (removidas: {antes - len(rules)})")
+
+    # ---- Filtro 2: poda de regras dominadas por uma generalização (cadeias aninhadas) ----
+    # Cobre os casos de mesmo consequente/antecedente crescendo e o caso misto
+    # (ver docstring de poda_regras_dominadas).
+    antes = len(rules)
+    rules = poda_regras_dominadas(rules, MELHORIA_MINIMA_LIFT)
+    print(f"Regras após poda de dominância (cadeias aninhadas): {len(rules)} (removidas: {antes - len(rules)})")
+
+    # ---- Formatar para exportação ----
     rules['antecedents'] = rules['antecedents'].apply(lambda x: ', '.join(sorted(x)))
     rules['consequents'] = rules['consequents'].apply(lambda x: ', '.join(sorted(x)))
-
-    # ---- Deduplicação: mesmo conjunto de itens no antecedente + consequente ----
-    def normaliza_regra(row):
-        itens = row["antecedents"] + ", " + row["consequents"]
-        itens_lista = sorted(i.strip() for i in itens.split(","))
-        return tuple(itens_lista)
-
-    rules["regraNormalizada"] = rules.apply(normaliza_regra, axis=1)
-    rules = (
-        rules.sort_values("lift", ascending=False)
-        .drop_duplicates(subset="regraNormalizada", keep="first")
-    )
-    print("Regras após remoção de duplicadas (mesmo conjunto de itens):", len(rules))
+    rules = rules.drop(columns=['itemset'])
 
     # ---- Salvar ----
     os.makedirs(PASTA_SAIDA, exist_ok=True)
-    caminho = os.path.join(PASTA_SAIDA, f"{save_prefix}_lift.csv")
+    caminho = os.path.join(PASTA_SAIDA, f"{save_prefix}.csv")
     rules.sort_values(by='lift', ascending=False)[
         ['antecedents', 'consequents', 'support', 'confidence', 'lift']
     ].to_csv(caminho, index=False, sep=';')
@@ -221,6 +308,7 @@ if faltando_habilidades:
     print("AVISO: colunas de habilidades não encontradas no CSV (serão ignoradas):", faltando_habilidades)
 
 clusters = sorted(df[COLUNA_CLUSTER].dropna().unique().tolist())
+clusters = [c for c in clusters if c != '-1']
 print("Clusters encontrados:", clusters)
 print("---")
 
@@ -233,56 +321,60 @@ for cluster_id in clusters:
     print(f"\n=========== CLUSTER {cluster_id} ({tam} registros) ===========")
 
     # ---- Socioeconômico ----
-    if cluster_id == '-1': 
-        SUPPORT = 0.1
-        CONFIDENCE = 0.7
-        LIFT = 1.8
-    elif cluster_id == '1':
-        SUPPORT = 0.1
-        CONFIDENCE = 0.7
-        LIFT = 1.8
-    else:
-        SUPPORT = 0.1
-        CONFIDENCE = 0.7
-        LIFT = 1.8
-    
-    rodar_fpgrowth(
-        df_cluster,
-        colunas_socio_existentes,
-        modo='categorico',
-        support=SUPPORT,
-        confidence=CONFIDENCE,
-        lift_min=LIFT,
-        save_prefix=f"RA_SOCIOEC_CLUSTER_{cluster_id}",
-    )
-
-    # if cluster_id == '-1': 
+    # if cluster_id == '-1':
     #     SUPPORT = 0.05
-    #     CONFIDENCE = 0.3
-    #     LIFT = 1.0
-    # elif cluster_id == '0':
-    #     SUPPORT = 0.1
     #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
+    #     LIFT = 1.8
     # elif cluster_id == '1':
-    #     SUPPORT = 0.15
+    #     SUPPORT = 0.05
     #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
+    #     LIFT = 1.8
     # else:
     #     SUPPORT = 0.05
     #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
+    #     LIFT = 1.8
 
-    # # ---- Habilidades da prova ----
     # rodar_fpgrowth(
     #     df_cluster,
-    #     colunas_habilidades_existentes,
-    #     modo='binario',
+    #     colunas_socio_existentes,
+    #     modo='categorico',
     #     support=SUPPORT,
     #     confidence=CONFIDENCE,
     #     lift_min=LIFT,
-    #     save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
+    #     save_prefix=f"RA_SOCIOEC_CLUSTER_{cluster_id}",
     # )
+
+    if cluster_id == '-1':
+        SUPPORT = 0.05
+        CONFIDENCE = 0.3
+        LIFT = 1.0
+    elif cluster_id == '0':
+        SUPPORT = 0.05
+        CONFIDENCE = 0.7
+        LIFT = 1.5
+    elif cluster_id == '1':
+        SUPPORT = 0.15
+        CONFIDENCE = 0.7
+        LIFT = 1.5
+    elif cluster_id == '2':
+        SUPPORT = 0.05
+        CONFIDENCE = 0.7
+        LIFT = 1.5
+    else:
+        SUPPORT = 0.05
+        CONFIDENCE = 0.05
+        LIFT = 1.5
+
+    # ---- Habilidades da prova ----
+    rodar_fpgrowth(
+        df_cluster,
+        colunas_habilidades_existentes,
+        modo='binario',
+        support=SUPPORT,
+        confidence=CONFIDENCE,
+        lift_min=LIFT,
+        save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
+    )
 
     del df_cluster
     gc.collect()
