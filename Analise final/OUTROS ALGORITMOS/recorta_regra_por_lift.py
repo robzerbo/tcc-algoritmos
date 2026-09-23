@@ -5,9 +5,9 @@ import pandas as pd
 # CONFIGURAÇÕES
 # ==========================
 
-ARQUIVO_ENTRADA = "RA_CORR_TARGET_SUP_10"
+ARQUIVO_ENTRADA = "RA_HABILIDADES_CLUSTER_2"
 PASTA_SAIDA = "resultado_recorte_regras"
-LIMIAR_LIFT = 1.8
+LIMIAR_LIFT = 1.2
 
 # ==========================
 # CRIA PASTA DE SAÍDA

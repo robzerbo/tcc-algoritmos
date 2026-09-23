@@ -1,23 +1,36 @@
 """
 Seleção de atributos via teste qui-quadrado de independência (tabela de
-contingência) entre variáveis socioeconômicas e desempenho binarizado.
+contingência) entre variáveis socioeconômicas e a variável MEDIA_GERAL_CAT.
 
-Diferente da versão anterior (OrdinalEncoder + sklearn.feature_selection.chi2),
-aqui o teste é aplicado diretamente sobre as categorias originais via tabela de
-contingência (scipy.stats.chi2_contingency) — SEM nenhum encoding numérico das
-variáveis categóricas. O teste clássico de independência opera sobre contagens
-de categorias, não sobre números atribuídos a elas, então funciona igual para
-nominais (TP_SEXO, TP_COR_RACA, SG_UF_PROVA...) e ordinais (Q001-Q025,
-TP_FAIXA_ETARIA...) sem distinção nenhuma nessa etapa.
+Diferente da versão anterior (alvo binário ALTO_DESEMPENHO pelo quartil
+superior das 4 notas objetivas), aqui o alvo é a variável MEDIA_GERAL_CAT:
+a média aritmética simples das notas das provas objetivas,
+discretizada em 3 faixas de desempenho de frequência aproximadamente igual
+(Desempenho Baixo, Desempenho Médio, Desempenho Alto).
 
-A força da associação é medida separadamente pelo V de Cramér, que normaliza o
-qui-quadrado pelo tamanho da amostra e pelo número de categorias — resolve o
-segundo problema do script original, que é a incomparabilidade do qui-quadrado
-bruto entre variáveis com números de categorias diferentes (ex.: SG_UF_PROVA
-com várias categorias vs. TP_LINGUA com só 2).
+A discretização usa o QuantileTransformer da biblioteca Scikit-learn
+(PEDREGOSA et al., 2011), que transforma os valores do atributo de forma
+que cada quantil resultante contenha uma proporção equivalente de
+registros, reduzindo o impacto de valores extremos na definição dos
+intervalos. O parâmetro n_quantiles foi mantido em seu valor padrão, já
+que o objetivo aqui é exclusivamente discretizar a variável em três
+faixas (e não gerar um número fixo de quantis como em Silva (2021), que
+usou n_quantiles=5).
 
-Alvo: Alto/Baixo Desempenho pelo quartil superior da média das 4 notas
-OBJETIVAS (LC, CH, CN, MT — sem redação).
+O teste qui-quadrado continua aplicado diretamente sobre as categorias
+originais via tabela de contingência (scipy.stats.chi2_contingency) — SEM
+nenhum encoding numérico das variáveis categóricas socioeconômicas. Isso
+não muda com o alvo passando de binário para 3 categorias: o teste de
+independência opera sobre contagens de categorias (linhas x colunas),
+não sobre números atribuídos a elas.
+
+A força da associação continua medida pelo V de Cramér, que normaliza o
+qui-quadrado pelo tamanho da amostra e pelo número de categorias. Note
+que, com o alvo agora tendo 3 categorias em vez de 2, min(r-1, k-1) na
+fórmula do V de Cramér nem sempre vale 1 — ou seja, o V deixa de se
+reduzir a sqrt(chi2 / n) para variáveis socioeconômicas com apenas 2
+categorias (ex.: TP_SEXO, TP_LINGUA), mas a fórmula geral abaixo já
+trata esse caso corretamente.
 
 Ajuste os itens marcados "AJUSTAR" para o seu dataset real.
 """
@@ -25,11 +38,12 @@ Ajuste os itens marcados "AJUSTAR" para o seu dataset real.
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
+from sklearn.preprocessing import QuantileTransformer
 
 # ---------------------------------------------------------------
 # 1. Carregar os dados
 # ---------------------------------------------------------------
-CAMINHO_DADOS = "M_FILTRADO.csv"  # AJUSTAR
+CAMINHO_DADOS = "M_FTM.csv"  # AJUSTAR
 
 df = pd.read_csv(CAMINHO_DADOS, sep=";", encoding="latin1")
 
@@ -41,20 +55,35 @@ COLUNAS_SOCIO = [
     'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025',
 ]
 
-# AJUSTAR: nomes reais das 4 colunas de nota objetiva (sem redação)
-colunas_notas_objetivas = ["NU_NOTA_CN", "NU_NOTA_CH", "NU_NOTA_LC", "NU_NOTA_MT"]
+# AJUSTAR: nomes reais das 4 colunas de nota objetiva + a coluna de redação
+colunas_notas = ["NU_NOTA_CN", "NU_NOTA_CH", "NU_NOTA_LC", "NU_NOTA_MT"]
 
-df = df.dropna(subset=colunas_notas_objetivas + COLUNAS_SOCIO)
+df = df.dropna(subset=colunas_notas + COLUNAS_SOCIO)
 
 # ---------------------------------------------------------------
-# 2. Construir o alvo binário: quartil superior da média das 4 notas
+# 2. Construir MEDIA_GERAL_CAT: média geral discretizada em 3 faixas
+#    de frequência aproximadamente igual via QuantileTransformer
 # ---------------------------------------------------------------
-df["NOTA_MEDIA_OBJ"] = df[colunas_notas_objetivas].mean(axis=1)
-quartil_superior = df["NOTA_MEDIA_OBJ"].quantile(0.75)
-df["ALTO_DESEMPENHO"] = (df["NOTA_MEDIA_OBJ"] > quartil_superior).astype(int)
+df["NOTA"] = df[colunas_notas].mean(axis=1)
 
-print(f"Limiar do quartil superior (Q3): {quartil_superior:.2f}")
-print(df["ALTO_DESEMPENHO"].value_counts(normalize=True).rename("proporcao"))
+# output_distribution="uniform": mapeia a NOTA para [0, 1] de forma
+# que cada quantil contenha uma proporção equivalente de registros. Com o
+# resultado em escala uniforme, cortar em 3 faixas de largura igual (0-1/3,
+# 1/3-2/3, 2/3-1) equivale a cortar a variável original em 3 faixas de
+# frequência (quantidade de valores) aproximadamente igual.
+qt = QuantileTransformer(output_distribution="uniform", random_state=42)
+notas_uniformes = qt.fit_transform(df[["NOTA"]]).ravel()
+
+ROTULOS_DESEMPENHO = ["B", "M", "A"]
+df["MEDIA_GERAL_CAT"] = pd.cut(
+    notas_uniformes,
+    bins=[0.0, 1 / 3, 2 / 3, 1.0],
+    labels=ROTULOS_DESEMPENHO,
+    include_lowest=True,
+)
+
+print("Distribuição de MEDIA_GERAL_CAT:")
+print(df["MEDIA_GERAL_CAT"].value_counts(normalize=True).rename("proporcao"))
 
 # ---------------------------------------------------------------
 # 3. Qui-quadrado de independência + V de Cramér, por variável
@@ -63,10 +92,8 @@ print(df["ALTO_DESEMPENHO"].value_counts(normalize=True).rename("proporcao"))
 def cramers_v(chi2_stat, n, tabela_shape):
     """V de Cramér: normaliza o qui-quadrado para o intervalo [0, 1].
 
-    Como ALTO_DESEMPENHO é binário (2 colunas na tabela), min(r-1, k-1)
-    sempre vale 1 aqui, então V se reduz a sqrt(chi2 / n) para todas as
-    variáveis socioeconômicas — mas a fórmula geral é mantida abaixo para
-    ficar correta mesmo se o alvo deixar de ser binário no futuro.
+    Fórmula geral, válida tanto para alvo binário quanto para alvo com
+    3 (ou mais) categorias, como é o caso de MEDIA_GERAL_CAT aqui.
     """
     r, k = tabela_shape
     return np.sqrt(chi2_stat / (n * min(r - 1, k - 1)))
@@ -74,7 +101,7 @@ def cramers_v(chi2_stat, n, tabela_shape):
 
 resultados = []
 for var in COLUNAS_SOCIO:
-    tabela = pd.crosstab(df[var], df["ALTO_DESEMPENHO"])
+    tabela = pd.crosstab(df[var], df["MEDIA_GERAL_CAT"])
     chi2_stat, p_valor, gl, _esperado = chi2_contingency(tabela)
     v = cramers_v(chi2_stat, tabela.values.sum(), tabela.shape)
     resultados.append({
@@ -106,5 +133,5 @@ for k in (10, 15, 20):
 # ---------------------------------------------------------------
 # 5. Salvar o ranking completo
 # ---------------------------------------------------------------
-resultado.to_csv("selecao_chi2_cramersv_socioeconomicas.csv", index=False)
-print("\nRanking completo salvo em: selecao_chi2_cramersv_socioeconomicas.csv")
+resultado.to_csv("selecao_chi2_cramersv_media_geral_cat.csv", index=False)
+print("\nRanking completo salvo em: selecao_chi2_cramersv_media_geral_cat.csv")

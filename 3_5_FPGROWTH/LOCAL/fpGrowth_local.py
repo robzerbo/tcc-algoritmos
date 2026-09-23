@@ -1,6 +1,7 @@
 import pandas as pd
 from mlxtend.frequent_patterns import fpgrowth, association_rules
 from mlxtend.preprocessing import TransactionEncoder
+from sklearn.preprocessing import QuantileTransformer
 import gc
 import os
 import warnings
@@ -34,21 +35,33 @@ PASTA_SAIDA = "resultados_fpgrowth"
 # probabilidade marginal do consequente, é comparável nos três casos de
 # regra aninhada (mesmo consequente, mesmo antecedente, ou caso misto em
 # que um item muda de lado entre antecedente/consequente).
-MELHORIA_MINIMA_LIFT = 0.05
+# MELHORIA_MINIMA_LIFT = 0.05
 
-# Colunas das notas objetivas usadas para construir o alvo binário de
-# desempenho (ALTO_DESEMPENHO). Mesmo critério usado na seleção de atributos
-# socioeconômicos por qui-quadrado: quartil superior (Q3) da média das 4
-# notas objetivas (sem redação), calculado sobre a população inteira, antes
-# de qualquer separação por cluster — é a mesma variável, não uma nova
-# definição, para manter a leitura coerente com a etapa de seleção de
-# atributos: primeiro selecionamos as variáveis socioeconômicas mais ligadas
-# a esse desempenho, agora perguntamos qual perfil dentro de cada cluster
-# realmente apresenta esse desempenho alto.
+# Colunas das notas objetivas usadas para construir a variável de desempenho
+# NOTA: a média aritmética simples das 4 notas objetivas (sem redação),
+# discretizada via QuantileTransformer, calculada sobre a população inteira,
+# antes de qualquer separação por cluster — mesma lógica da etapa de
+# seleção de atributos socioeconômicos por qui-quadrado: primeiro
+# selecionamos as variáveis socioeconômicas mais ligadas a esse desempenho,
+# agora perguntamos qual perfil dentro de cada cluster realmente concentra
+# cada faixa de desempenho.
 # AJUSTAR os nomes abaixo se forem diferentes em M_FTM_C.
 COLUNAS_NOTAS_OBJETIVAS = ['NU_NOTA_CN', 'NU_NOTA_CH', 'NU_NOTA_LC', 'NU_NOTA_MT']
 
-NOME_COLUNA_DESEMPENHO = 'NOTA_Q3'
+NOME_COLUNA_DESEMPENHO = 'NOTA'
+
+# Rótulos das faixas de desempenho (frequência ~1/n cada, onde n é a
+# quantidade de rótulos abaixo), na ordem correspondente às faixas de menor
+# para maior valor da variável transformada.
+#
+# Alterado de 3 para 5 faixas (MB/B/M/A/MA) a pedido, para observar
+# empiricamente o efeito da granularidade maior sobre a mineração local:
+# com 5 faixas, cada uma parte de ~20% da população geral (contra ~33% com
+# 3), o que tende a reduzir o suporte de cada faixa dentro de cada
+# combinação de atributos socioeconômicos por cluster — o objetivo aqui é
+# justamente medir o tamanho desse efeito nas regras geradas, não assumir
+# de antemão se compensa ou não.
+ROTULOS_DESEMPENHO = ['B', 'M', 'A']
 
 # Colunas socioeconômicas: 33 (Todas)
 # COLUNAS_SOCIO = [
@@ -63,7 +76,7 @@ NOME_COLUNA_DESEMPENHO = 'NOTA_Q3'
 # COLUNAS_SOCIO = ['TP_ESCOLA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q008', 'Q024']
 
 # chi2 corrigido >= 0,2
-COLUNAS_SOCIO = ['TP_COR_RACA', 'TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q007', 'Q008', 'Q009', 'Q010', 'Q013', 'Q014', 'Q016', 'Q018', 'Q019', 'Q022', 'Q024']
+COLUNAS_SOCIO = ['TP_COR_RACA', 'TP_ESCOLA', 'TP_LINGUA', 'Q001', 'Q002', 'Q003', 'Q004', 'Q006', 'Q008', 'Q009', 'Q010', 'Q013', 'Q016', 'Q018', 'Q019', 'Q024']
 
 # Colunas de habilidades da prova: 119 (Todas)
 COLUNAS_HABILIDADES = [
@@ -87,9 +100,9 @@ def construir_transacoes(df_subset, colunas, modo):
     modo == 'binario'    -> item entra na transação só quando o valor da coluna é '1'
                              (ex.: acerto de uma habilidade da prova).
     modo == 'categorico' -> item entra sempre, na forma "COLUNA=VALOR"
-                             (ex.: variáveis socioeconômicas e ALTO_DESEMPENHO,
+                             (ex.: variáveis socioeconômicas e NOTA,
                              majoritariamente não binárias, ou que precisam
-                             aparecer explicitamente nos dois valores).
+                             aparecer explicitamente em todos os seus valores).
     """
     transactions = []
     for _, row in df_subset.iterrows():
@@ -177,11 +190,22 @@ def poda_regras_dominadas(rules, melhoria_minima_relativa):
 
     return rules[pd.Series(manter, index=rules.index)]
 
-def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save_prefix):
+def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save_prefix, exigir_item_de_coluna=None):
     """
     Pipeline completo (transações -> one-hot -> filtro de suporte -> FP-Growth ->
-    regras -> filtro -> deduplicação -> poda de dominância -> salvar CSV) para um
-    subconjunto de colunas (socioeconômico OU habilidades) dentro de um único cluster.
+    regras -> filtro -> filtro de coluna-alvo (opcional) -> deduplicação ->
+    poda de dominância -> salvar CSV) para um subconjunto de colunas
+    (socioeconômico OU habilidades) dentro de um único cluster.
+
+    exigir_item_de_coluna: se definido (ex.: 'NOTA'), mantém só as regras
+    finais em que algum item dessa coluna aparece em QUALQUER posição da
+    regra — antecedente ou consequente — sozinho ou combinado com outros
+    itens (ex.: mantém tanto 'NOTA=B -> Q006=0' quanto 'Q006=0 -> NOTA=B,
+    Q018=A' quanto 'Q006=0, NOTA=B -> Q018=A'). O filtro é aplicado DEPOIS
+    de gerar as regras a partir da tabela completa de itemsets frequentes
+    (nunca antes, pois restringir os itemsets frequentes de entrada quebra
+    o lookup interno de suporte que o mlxtend usa para calcular confiança e
+    lift de qualquer divisão antecedente/consequente).
     """
     print(f"--- Rodando FP-Growth para: {save_prefix} ---")
     print("Registros no cluster:", len(df_subset))
@@ -243,6 +267,9 @@ def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save
     rules = association_rules(frequent_items, metric="confidence", min_threshold=confidence)
     print("Regras geradas:", len(rules))
 
+    del frequent_items
+    gc.collect()
+
     rules = rules[(rules['lift'] > lift_min) & (rules['confidence'] > confidence)]
     print(f"Regras filtradas por Lift > {lift_min} e Confiança > {confidence}:", len(rules))
 
@@ -259,6 +286,29 @@ def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save
     rules['itemset'] = rules.apply(
         lambda r: frozenset(r['antecedents']) | frozenset(r['consequents']), axis=1
     )
+
+    # ---- Filtro opcional: manter só regras que envolvem a coluna-alvo ----
+    # Aplicado sobre o itemset total (antecedente ∪ consequente), então
+    # cobre as três formas possíveis: a coluna sozinha no antecedente,
+    # sozinha no consequente, ou combinada com outros itens em qualquer um
+    # dos dois lados. O que sobra descarta só as regras puramente entre as
+    # demais variáveis (ex. socioeconômico <-> socioeconômico), que não
+    # dizem respeito à variável de interesse.
+    if exigir_item_de_coluna is not None:
+        prefixo_coluna = f"{exigir_item_de_coluna}="
+        antes_filtro_coluna = len(rules)
+        rules = rules[rules['itemset'].apply(
+            lambda itemset: any(item.startswith(prefixo_coluna) for item in itemset)
+        )]
+        print(
+            f"Regras filtradas para conter algum item de '{exigir_item_de_coluna}' "
+            f"(antecedente ou consequente, sozinho ou combinado): {len(rules)} "
+            f"(removidas: {antes_filtro_coluna - len(rules)})"
+        )
+        if len(rules) == 0:
+            print(f"Nenhuma regra envolvendo '{exigir_item_de_coluna}' sobrou, pulando.")
+            print("---")
+            return
 
     # ---- Filtro 1: mesmo itemset total, divisões diferentes entre antecedente/consequente ----
     # Duas regras vindas do mesmo itemset (A∪C idêntico) têm o mesmo suporte
@@ -285,7 +335,7 @@ def rodar_fpgrowth(df_subset, colunas, modo, support, confidence, lift_min, save
     print("Arquivo salvo:", caminho)
     print("---")
 
-    del rules, frequent_items
+    del rules
     gc.collect()
 
 
@@ -305,16 +355,16 @@ if COLUNA_CLUSTER not in df.columns:
     )
 
 # =========================
-# 1.1 ALTO_DESEMPENHO (mesmo critério da seleção de atributos por qui-quadrado)
+# 1.1 NOTA (discretização em 5 faixas via QuantileTransformer)
 # =========================
 # Calculado uma única vez, sobre a base inteira (todos os clusters + ruído),
-# ANTES de qualquer separação por cluster — é um corte absoluto (quartil
-# superior da população geral), não relativo a cada cluster. Se fosse
-# recalculado dentro de cada cluster, todo cluster teria por construção a
-# mesma proporção de "alto desempenho" (~25%), o que esconderia justamente
-# a pergunta que essa variável existe para responder: dado que a
-# clusterização não é uma partição limpa por nota, qual perfil dentro de
-# cada cluster de fato apresenta esse desempenho alto.
+# ANTES de qualquer separação por cluster — a discretização é ajustada sobre
+# a distribuição da população geral, não recalculada dentro de cada cluster.
+# Se fosse recalculada por cluster, todo cluster teria por construção
+# aproximadamente a mesma proporção em cada faixa (~1/5 cada), o que
+# esconderia justamente a pergunta que essa variável existe para responder:
+# dado que a clusterização não é uma partição limpa por nota, qual perfil
+# dentro de cada cluster de fato concentra cada faixa de desempenho.
 faltando_notas = [c for c in COLUNAS_NOTAS_OBJETIVAS if c not in df.columns]
 if faltando_notas:
     raise ValueError(
@@ -328,14 +378,45 @@ notas_objetivas = df[COLUNAS_NOTAS_OBJETIVAS].apply(pd.to_numeric, errors='coerc
 # to_numeric, ex.: df[COLUNAS_NOTAS_OBJETIVAS].apply(lambda s: s.str.replace(',', '.')).apply(pd.to_numeric)
 n_invalidas = notas_objetivas.isna().any(axis=1).sum()
 if n_invalidas:
-    print(f"AVISO: {n_invalidas} registros com nota objetiva ausente/não numérica — ficarão como ALTO_DESEMPENHO ausente (NaN), verifique a limpeza upstream.")
+    print(f"AVISO: {n_invalidas} registros com nota objetiva ausente/não numérica — ficarão como {NOME_COLUNA_DESEMPENHO} ausente (NaN), verifique a limpeza upstream.")
 
-nota_media_obj = notas_objetivas.mean(axis=1)
-limiar_desempenho = nota_media_obj.quantile(0.75)
-print(f"Limiar do quartil superior (Q3) da média das 4 notas objetivas: {limiar_desempenho:.2f}")
+# Média aritmética simples das 4 notas objetivas (sem redação).
+media_geral = notas_objetivas.mean(axis=1)
+mascara_valida = media_geral.notna()
 
-df[NOME_COLUNA_DESEMPENHO] = (nota_media_obj > limiar_desempenho).astype('Int64').astype(str)
-df.loc[nota_media_obj.isna(), NOME_COLUNA_DESEMPENHO] = pd.NA
+# QuantileTransformer (Scikit-learn, PEDREGOSA et al., 2011) transforma os
+# valores do atributo de forma que cada quantil resultante contenha uma
+# proporção equivalente de registros, mapeando a variável para uma
+# distribuição uniforme em [0, 1] e reduzindo o impacto de valores extremos
+# na definição dos intervalos. A preferência por esse método se deu por já
+# ter sido usado em estudos anteriores com bons resultados, sobretudo por
+# reduzir a influência de outliers no agrupamento, conforme demonstrado em
+# Silva, Morino e Sato (2014), Silva et al. (2020), Silva (2021), Macêdo et
+# al. (2024) e Alves e Cortes (2026). n_quantiles foi mantido no valor
+# padrão da biblioteca — esse parâmetro controla só a resolução interna da
+# transformação (quantos pontos são usados para estimar a função de
+# distribuição acumulada), e é independente do número de FAIXAS finais em
+# que a variável já transformada é discretizada logo a seguir (ver
+# ROTULOS_DESEMPENHO no topo do script).
+qt = QuantileTransformer(output_distribution='uniform', random_state=42)
+media_geral_uniforme = qt.fit_transform(
+    media_geral[mascara_valida].to_numpy().reshape(-1, 1)
+).ravel()
+
+# N faixas de largura igual sobre a distribuição uniforme resultante do
+# QuantileTransformer (N = len(ROTULOS_DESEMPENHO)) equivalem a N faixas de
+# frequência aproximadamente igual sobre a nota média original.
+n_faixas = len(ROTULOS_DESEMPENHO)
+bordas_faixas = [i / n_faixas for i in range(n_faixas + 1)]
+categorias_validas = pd.cut(
+    media_geral_uniforme,
+    bins=bordas_faixas,
+    labels=ROTULOS_DESEMPENHO,
+    include_lowest=True,
+)
+
+df[NOME_COLUNA_DESEMPENHO] = pd.NA
+df.loc[mascara_valida, NOME_COLUNA_DESEMPENHO] = categorias_validas.astype(str)
 
 print(
     df[NOME_COLUNA_DESEMPENHO].value_counts(normalize=True, dropna=False)
@@ -350,9 +431,11 @@ faltando_socio = [c for c in COLUNAS_SOCIO if c not in df.columns]
 if faltando_socio:
     print("AVISO: colunas socioeconômicas não encontradas no CSV (serão ignoradas):", faltando_socio)
 
-# ALTO_DESEMPENHO entra sempre na mineração socioeconômica local por cluster,
-# além das variáveis selecionadas por qui-quadrado — é o alvo que queremos
-# ver associado (ou não) a cada perfil socioeconômico dentro do cluster.
+# NOTA entra sempre na mineração socioeconômica local por cluster, além das
+# variáveis selecionadas por qui-quadrado — é o alvo (agora em cinco
+# faixas) cujo perfil socioeconômico dentro de cada cluster queremos
+# caracterizar, incluindo os perfis intermediários e não só os extremos de
+# desempenho baixo/alto.
 colunas_socio_existentes = colunas_socio_existentes + [NOME_COLUNA_DESEMPENHO]
 print("Colunas para mineração socioeconômica local (com alvo de desempenho):", colunas_socio_existentes)
 
@@ -380,60 +463,58 @@ for cluster_id in clusters:
     #     CONFIDENCE = 0.7
     #     LIFT = 1.0
     # elif cluster_id == '1':
-    if cluster_id == '0' or cluster_id == '2':
-        SUPPORT = 0.05
-        CONFIDENCE = 0.7
-        LIFT = 1.5
-    elif cluster_id == '1':
-        SUPPORT = 0.03
-        CONFIDENCE = 0.7
-        LIFT = 1.5
-    else:
-        SUPPORT = 0.1
-        CONFIDENCE = 0.7
-        LIFT = 1.5
+    # if cluster_id == '0' or cluster_id == '2':
+    #     SUPPORT = 0.05
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
+    # elif cluster_id == '1':
+    #     SUPPORT = 0.03
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
+    # else:
+    #     SUPPORT = 0.1
+    #     CONFIDENCE = 0.7
+    #     LIFT = 1.5
 
-    rodar_fpgrowth(
-        df_cluster,
-        colunas_socio_existentes,
-        modo='categorico',
-        support=SUPPORT,
-        confidence=CONFIDENCE,
-        lift_min=LIFT,
-        save_prefix=f"RA_SOCIOEC_CLUSTER_{cluster_id}",
-    )
+    # rodar_fpgrowth(
+    #     df_cluster,
+    #     colunas_socio_existentes,
+    #     modo='categorico',
+    #     support=SUPPORT,
+    #     confidence=CONFIDENCE,
+    #     lift_min=LIFT,
+    #     save_prefix=f"RA_SOCIOEC_CLUSTER_{cluster_id}",
+    #     # exigir_item_de_coluna=NOME_COLUNA_DESEMPENHO,
+    # )
 
     # if cluster_id == '-1':
     #     SUPPORT = 0.05
     #     CONFIDENCE = 0.3
     #     LIFT = 1.0
     # elif cluster_id == '0':
-    #     SUPPORT = 0.05
-    #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
-    # elif cluster_id == '1':
-    #     SUPPORT = 0.15
-    #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
-    # elif cluster_id == '2':
-    #     SUPPORT = 0.05
-    #     CONFIDENCE = 0.7
-    #     LIFT = 1.5
-    # else:
-    #     SUPPORT = 0.05
-    #     CONFIDENCE = 0.05
-    #     LIFT = 1.5
+    if cluster_id == '0' or cluster_id == '2':
+        SUPPORT = 0.05
+        CONFIDENCE = 0.7
+        LIFT = 1.0
+    elif cluster_id == '1':
+        SUPPORT = 0.15 # ver se n vai crachar a ram do pc (descer aos poucos)
+        CONFIDENCE = 0.8
+        LIFT = 1.0
+    else:
+        SUPPORT = 0.05
+        CONFIDENCE = 0.7
+        LIFT = 1.0
 
-    # # ---- Habilidades da prova ----
-    # rodar_fpgrowth(
-    #     df_cluster,
-    #     colunas_habilidades_existentes,
-    #     modo='binario',
-    #     support=SUPPORT,
-    #     confidence=CONFIDENCE,
-    #     lift_min=LIFT,
-    #     save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
-    # )
+    # ---- Habilidades da prova ----
+    rodar_fpgrowth(
+        df_cluster,
+        colunas_habilidades_existentes,
+        modo='binario',
+        support=SUPPORT,
+        confidence=CONFIDENCE,
+        lift_min=LIFT,
+        save_prefix=f"RA_HABILIDADES_CLUSTER_{cluster_id}",
+    )
 
     del df_cluster
     gc.collect()
