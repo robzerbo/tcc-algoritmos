@@ -94,6 +94,138 @@ def slugify(texto):
 
 
 # ---------------------------------------------------------------------------
+# Mapeamento da base (colunas renomeadas e respostas decodificadas)
+# ---------------------------------------------------------------------------
+#
+# A base agora chega com as colunas renomeadas (NOMES_COLUNAS) e com as
+# respostas já traduzidas (MAPA_RESPOSTAS). Os dicionários ficam aqui porque
+# a ORDEM dos valores deles é usada como ordem das categorias nos gráficos e
+# CSVs: como os valores agora são textos, ordenar alfabeticamente quebraria
+# escalas ordinais (ex.: 'FundComp' < 'FundInc' < 'MedioComp' ..., ou
+# '1', '10', '11', ..., '2' no nº de moradores).
+NOMES_COLUNAS = {
+    'TP_FAIXA_ETARIA':  'Idade',
+    'TP_SEXO':          'Sexo',
+    'TP_ESTADO_CIVIL':  'EstCivil',
+    'TP_COR_RACA':      'CorRaca',
+    'TP_NACIONALIDADE': 'Nacio',
+    'TP_ESCOLA':        'Escola',
+    'SG_UF_PROVA':      'UF',
+    'TP_LINGUA':        'LingEstr',
+    'Q001': 'EscPai',
+    'Q002': 'EscMae',
+    'Q003': 'OcupPai',
+    'Q004': 'OcupMae',
+    'Q005': 'QtMorCasa',
+    'Q006': 'Renda',
+    'Q007': 'EmpregDomest',
+    'Q008': 'Banheiros',
+    'Q009': 'Quartos',
+    'Q010': 'Carros',
+    'Q011': 'Motos',
+    'Q012': 'Geladeiras',
+    'Q013': 'Freezers',
+    'Q014': 'MaqLavarRoupa',
+    'Q015': 'MaqSecarRoupa',
+    'Q016': 'Microondas',
+    'Q017': 'LavaLouca',
+    'Q018': 'Aspirador',
+    'Q019': 'TVs',
+    'Q020': 'DVD',
+    'Q021': 'TVAssin',
+    'Q022': 'Celulares',
+    'Q023': 'TelFixo',
+    'Q024': 'Computadores',
+    'Q025': 'Internet',
+}
+
+_ESCOLARIDADE = {
+    'A': 'Nunca',
+    'B': 'FundInc',
+    'C': 'FundComp',
+    'D': 'MedioInc',
+    'E': 'MedioComp',
+    'F': 'SupComp',
+    'G': 'PosComp',
+    'H': 'NaoSei',
+}
+
+_OCUPACAO = {
+    'A': 'G1Rural',
+    'B': 'G2ServBasicos',
+    'C': 'G3Operario',
+    'D': 'G4TecProfPeqEmp',
+    'E': 'G5NivelSup',
+    'F': 'NaoSei',
+}
+
+_QTD_5 = {'A': '0', 'B': '1', 'C': '2', 'D': '3', 'E': '4+'}
+_SIM_NAO = {'A': 'N', 'B': 'S'}
+
+MAPA_RESPOSTAS = {
+    'TP_FAIXA_ETARIA': {
+        1: 'Menos17', 2: '17', 3: '18', 4: '19', 5: '20', 6: '21', 7: '22',
+        8: '23', 9: '24', 10: '25', 11: '26-30', 12: '31-35', 13: '36-40',
+        14: '41-45', 15: '46-50', 16: '51-55', 17: '56-60', 18: '61-65',
+        19: '66-70', 20: 'Mais70',
+    },
+    'TP_SEXO': {'M': 'Masc', 'F': 'Fem'},
+    'TP_ESTADO_CIVIL': {
+        0: 'NaoInf', 1: 'Solteiro', 2: 'Casado', 3: 'Separado', 4: 'Viuvo',
+    },
+    'TP_COR_RACA': {
+        0: 'NaoDecl', 1: 'Branca', 2: 'Preta', 3: 'Parda',
+        4: 'Amarela', 5: 'Indigena', 6: 'SemInfo',
+    },
+    'TP_NACIONALIDADE': {
+        0: 'NaoInf', 1: 'Brasileiro', 2: 'BrasNaturaliz',
+        3: 'Estrangeiro', 4: 'BrasNascExterior',
+    },
+    'TP_ESCOLA': {1: 'NaoResp', 2: 'Publica', 3: 'Privada'},
+    'SG_UF_PROVA': None,  # a sigla da UF já é autoexplicativa; mantém o valor
+    'TP_LINGUA': {0: 'Ing', 1: 'Esp'},
+    'Q001': _ESCOLARIDADE,
+    'Q002': _ESCOLARIDADE,
+    'Q003': _OCUPACAO,
+    'Q004': _OCUPACAO,
+    'Q005': {i: str(i) for i in range(1, 21)},
+    'Q006': {
+        '0': '0-2SM',
+        '1': '2-4SM',
+        '2': '4-10SM',
+        '3': '10-20SM',
+        '4': '20+SM'
+    },
+    'Q007': {'A': 'Nao', 'B': '1-2D', 'C': '3-4D', 'D': '5+D'},
+    'Q008': _QTD_5, 'Q009': _QTD_5, 'Q010': _QTD_5, 'Q011': _QTD_5,
+    'Q012': _QTD_5, 'Q013': _QTD_5, 'Q014': _QTD_5, 'Q015': _QTD_5,
+    'Q016': _QTD_5, 'Q017': _QTD_5,
+    'Q018': _SIM_NAO,
+    'Q019': _QTD_5,
+    'Q020': _SIM_NAO,
+    'Q021': _SIM_NAO,
+    'Q022': _QTD_5,
+    'Q023': _SIM_NAO,
+    'Q024': _QTD_5,
+    'Q025': _SIM_NAO,
+}
+
+# Nome novo -> código original (ex.: 'EscPai' -> 'Q001').
+COLUNA_ORIGINAL = {novo: orig for orig, novo in NOMES_COLUNAS.items()}
+
+
+def ordem_categorias(coluna, valores_presentes):
+    """Ordena as categorias de uma coluna mapeada seguindo a ordem do
+    MAPA_RESPOSTAS (ex.: Nunca, FundInc, FundComp, ...). Colunas sem mapa
+    (UF) ou valores fora do mapa vão em ordem alfabética, no fim."""
+    presentes = set(valores_presentes)
+    mapa = MAPA_RESPOSTAS.get(COLUNA_ORIGINAL.get(coluna))
+    ordem = [v for v in dict.fromkeys(mapa.values()) if v in presentes] if mapa else []
+    extras = sorted(presentes - set(ordem), key=str)
+    return ordem + extras
+
+
+# ---------------------------------------------------------------------------
 # Onde os gráficos e os CSVs são salvos
 # ---------------------------------------------------------------------------
 #
@@ -129,8 +261,15 @@ def save_csv(df_out, nome_arquivo, index=True):
 # ---------------------------------------------------------------------------
 # Carga dos dados
 # ---------------------------------------------------------------------------
-DATA_PATH = "matriz_aluno_habilidade_com_cluster.csv"
-df = pd.read_csv(DATA_PATH, sep=None, engine="python")
+DATA_PATH = "M_FTM_C_R.csv"
+# As colunas mapeadas são lidas como texto: sem isso, colunas como Quartos
+# ('0', '1', ..., '4+') ou QtMorCasa ('1'..'20') poderiam virar números em
+# uma base e texto em outra, e não casariam com os valores do MAPA_RESPOSTAS.
+_colunas_do_arquivo = pd.read_csv(DATA_PATH, sep=None, engine="python", nrows=0).columns
+df = pd.read_csv(
+    DATA_PATH, sep=None, engine="python",
+    dtype={c: str for c in NOMES_COLUNAS.values() if c in _colunas_do_arquivo},
+)
 df["CLUSTER"] = df["CLUSTER"].astype("Int64")
 
 print(df.shape)
@@ -260,30 +399,33 @@ def export_notas_estatisticas(df, notas=NOTAS, cluster_col="CLUSTER"):
 
 
 # ---------------------------------------------------------------------------
-# 3) Perfil socioeconômico por cluster (Q1–Q25) — um arquivo por questão
+# 3) Perfil socioeconômico por cluster (Q001–Q025, já renomeadas) — um arquivo por questão
 # ---------------------------------------------------------------------------
 #
 # A Luciana pediu para trocar os heatmaps por gráficos de linha (uma cor por
-# cluster, eixo X com as categorias A, B, C... e eixo Y com o valor/% —
-# assim fica mais fácil ver "a barriga da curva" de cada cluster). As duas
-# opções ficam disponíveis via `kind`: troque DEFAULT_KIND para "heatmap" a
-# qualquer momento para comparar, mas o padrão pedido por ela é "line".
+# cluster, eixo X com as categorias e eixo Y com o valor/% — assim fica mais
+# fácil ver "a barriga da curva" de cada cluster). As duas opções ficam
+# disponíveis via `kind`: troque DEFAULT_KIND para "heatmap" a qualquer
+# momento para comparar, mas o padrão pedido por ela é "line".
 
-# Questões socioeconômicas 1 a 25 (gera os códigos e mantém só os que existem
-# na base, então não depende de o dataset ter exatamente 25 colunas).
-QUESTION_COLS = [f"Q{n:03d}" for n in range(1, 26) if f"Q{n:03d}" in df.columns]
+# Questões socioeconômicas 1 a 25, pelo nome novo (EscPai, EscMae, ...),
+# mantendo só as que existem na base.
+QUESTION_COLS = [
+    NOMES_COLUNAS[f"Q{n:03d}"] for n in range(1, 26)
+    if NOMES_COLUNAS[f"Q{n:03d}"] in df.columns
+]
 
 
 def _crosstab_pct(df, coluna, cluster_col):
     """% de respondentes de cada categoria, dentro de cada cluster (soma 100% por linha)."""
-    categorias = sorted(df[coluna].dropna().unique())
+    categorias = ordem_categorias(coluna, df[coluna].dropna().unique())
     tab = pd.crosstab(df[cluster_col], df[coluna], normalize="index") * 100
     tab = tab.reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0)
     return tab, categorias
 
 
 def plot_perfil_socioeconomico(df, cols=QUESTION_COLS, cluster_col="CLUSTER", kind=DEFAULT_KIND):
-    """Um arquivo .png por questão (ex.: Q001, Q002, ...), comparando os clusters.
+    """Um arquivo .png por questão (ex.: EscPai, EscMae, ...), comparando os clusters.
 
     kind="line": uma linha colorida por cluster (padrão pedido pela Luciana).
     kind="heatmap": grade cluster × categoria coloreada por %, como antes.
@@ -291,7 +433,7 @@ def plot_perfil_socioeconomico(df, cols=QUESTION_COLS, cluster_col="CLUSTER", ki
     if kind not in ("line", "heatmap"):
         raise ValueError("kind precisa ser 'line' ou 'heatmap'")
     if not cols:
-        print("Nenhuma coluna Q001..Q025 encontrada na base — nada a desenhar.")
+        print("Nenhuma coluna socioeconômica (EscPai..Internet) encontrada na base — nada a desenhar.")
         return
 
     for q in cols:
@@ -334,15 +476,18 @@ def export_perfil_socioeconomico_csv(df, cols=QUESTION_COLS, cluster_col="CLUSTE
     """Contagem bruta (n) + % dentro do cluster, para cada categoria de cada
     questão socioeconômica — os números exatos por trás dos gráficos de linha."""
     if not cols:
-        print("Nenhuma coluna Q001..Q025 encontrada na base — nada a exportar.")
+        print("Nenhuma coluna socioeconômica (EscPai..Internet) encontrada na base — nada a exportar.")
         return None
 
     linhas = []
     for q in cols:
-        contagem = pd.crosstab(df[cluster_col], df[q]).reindex(CLUSTERS_ORDER, fill_value=0)
-        pct = (pd.crosstab(df[cluster_col], df[q], normalize="index") * 100).reindex(CLUSTERS_ORDER, fill_value=0)
+        categorias = ordem_categorias(q, df[q].dropna().unique())
+        contagem = (pd.crosstab(df[cluster_col], df[q])
+                    .reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0))
+        pct = ((pd.crosstab(df[cluster_col], df[q], normalize="index") * 100)
+               .reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0))
         for c in CLUSTERS_ORDER:
-            for categoria in contagem.columns:
+            for categoria in categorias:
                 linhas.append({
                     "questao": q,
                     "categoria": categoria,
@@ -360,26 +505,44 @@ def export_perfil_socioeconomico_csv(df, cols=QUESTION_COLS, cluster_col="CLUSTE
 # ---------------------------------------------------------------------------
 # A Luciana sugeriu trocar o gráfico de estado civil pelo de região do país
 # (estado civil quase não varia nessa amostra — a maioria é solteira, por
-# serem adolescentes). A coluna de UF confirmada é SG_UF_PROVA.
-REGIAO_COL = "SG_UF_PROVA"
+# serem adolescentes). A UF da prova agora vem na coluna 'UF'.
+# 'LingEstr' (Ing/Esp) é a língua estrangeira escolhida na prova.
 DEMOGRAFICAS = {
-    "TP_SEXO": "Sexo",
-    "TP_COR_RACA": "Cor/raça (código)",
-    "TP_ESCOLA": "Tipo de escola (código)",
-    REGIAO_COL: "UF da prova",
+    "Sexo": "Sexo",
+    "CorRaca": "Cor/raça",
+    "Escola": "Tipo de escola",
+    "UF": "UF da prova",
+    "LingEstr": "Língua estrangeira",
 }
 
 
-def crosstab_100(df, coluna, cluster_col="CLUSTER", max_categorias=8):
-    serie = df[coluna].astype("category")
+def _serie_agrupada(df, coluna, max_categorias=8):
+    """Mantém as (max_categorias - 1) categorias mais frequentes e junta o
+    resto em 'Outros'. Devolve a série agrupada e a ordem das categorias
+    (ordem do MAPA_RESPOSTAS, com 'Outros' por último)."""
+    serie = df[coluna]
+    if coluna == "UF":
+        # UF: todas as UFs aparecem, sem agrupar as menos frequentes em 'Outros'.
+        return serie, ordem_categorias(coluna, serie.dropna().unique())
     top = serie.value_counts().index[: max_categorias - 1]
-    serie_agrupada = serie.where(serie.isin(top), other="Outros")
+    serie_agrupada = serie.where(serie.isin(top) | serie.isna(), other="Outros")
+    categorias = ordem_categorias(coluna, top)
+    if (serie_agrupada == "Outros").any():
+        categorias.append("Outros")
+    return serie_agrupada, categorias
+
+
+def crosstab_100(df, coluna, cluster_col="CLUSTER", max_categorias=8):
+    serie_agrupada, categorias = _serie_agrupada(df, coluna, max_categorias)
     tab = pd.crosstab(df[cluster_col], serie_agrupada, normalize="index") * 100
-    return tab.reindex(CLUSTERS_ORDER, axis=0)
+    return tab.reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0)
 
 
 def plot_demograficas(df, demograficas=DEMOGRAFICAS, cluster_col="CLUSTER"):
     for col, label in demograficas.items():
+        if col not in df.columns:
+            print(f"Coluna {col} não encontrada na base — pulando.")
+            continue
         tab = crosstab_100(df, col, cluster_col)
 
         fig, ax = plt.subplots(figsize=(6, 5))
@@ -403,15 +566,18 @@ def export_demograficas_csv(df, demograficas=DEMOGRAFICAS, cluster_col="CLUSTER"
     """Contagem bruta (n) + % dentro do cluster para cada variável demográfica."""
     linhas = []
     for col, label in demograficas.items():
-        serie = df[col].astype("category")
-        top = serie.value_counts().index[: max_categorias - 1]
-        serie_agrupada = serie.where(serie.isin(top), other="Outros")
+        if col not in df.columns:
+            print(f"Coluna {col} não encontrada na base — pulando.")
+            continue
+        serie_agrupada, categorias = _serie_agrupada(df, col, max_categorias)
 
-        contagem = pd.crosstab(df[cluster_col], serie_agrupada).reindex(CLUSTERS_ORDER, fill_value=0)
-        pct = (pd.crosstab(df[cluster_col], serie_agrupada, normalize="index") * 100).reindex(CLUSTERS_ORDER, fill_value=0)
+        contagem = (pd.crosstab(df[cluster_col], serie_agrupada)
+                    .reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0))
+        pct = ((pd.crosstab(df[cluster_col], serie_agrupada, normalize="index") * 100)
+               .reindex(index=CLUSTERS_ORDER, columns=categorias, fill_value=0))
 
         for c in CLUSTERS_ORDER:
-            for categoria in contagem.columns:
+            for categoria in categorias:
                 linhas.append({
                     "variavel": label,
                     "categoria": str(categoria),
@@ -853,30 +1019,100 @@ def export_competencias_detalhado(df, areas=AREAS, cluster_col="CLUSTER"):
     save_csv(tabela_geral, "05b_competencias_detalhado_todas_areas.csv", index=False)
     return tabela_geral
 
+def _acerto_competencia_por_aluno(df, area):
+    """DataFrame aluno x competência (0/1) para uma área: o aluno recebe 1 na
+    competência somente se acertou TODAS as habilidades que a compõem
+    (critério conjuntivo, o mesmo usado na mineração local). Retorna também
+    a lista ordenada de nºs de competência e o nº de habilidades de cada uma.
+    """
+    cols = [c for c in df.columns if c.startswith(f"{area}_H")]
+    cols = sorted(cols, key=lambda c: habilidade_num(c, area))
+    if not cols:
+        return None, [], {}
+
+    comp_de_cada_col = {c: habilidade_competencia(c, area) for c in cols}
+    competencias = sorted(set(comp_de_cada_col.values()))
+    cols_por_comp = {comp: [c for c in cols if comp_de_cada_col[c] == comp] for comp in competencias}
+
+    acerto_comp = pd.DataFrame(
+        {comp: df[cols_da_comp].eq(1).all(axis=1).astype(int)
+         for comp, cols_da_comp in cols_por_comp.items()},
+        index=df.index,
+    )
+    n_habilidades = {comp: len(c) for comp, c in cols_por_comp.items()}
+    return acerto_comp, competencias, n_habilidades
+
+
+def export_competencias_aluno_a_aluno(df, areas=AREAS, cluster_col="CLUSTER"):
+    """Versão aluno a aluno de export_competencias_detalhado: para cada
+    competência, a % de alunos de cada cluster que acertaram TODAS as
+    habilidades que a compõem (em vez da média das % de acerto das
+    habilidades). Mesmas colunas do outro CSV, para comparar os dois lado a
+    lado.
+
+    Gera um CSV por área e um CSV único com todas as áreas juntas.
+    """
+    todas_linhas = []
+
+    for area in areas:
+        acerto_comp, competencias, n_habilidades = _acerto_competencia_por_aluno(df, area)
+        if acerto_comp is None:
+            continue
+
+        taxa_comp = acerto_comp.groupby(df[cluster_col]).mean().reindex(CLUSTERS_ORDER) * 100
+
+        linhas_area = []
+        for comp in competencias:
+            linha = {
+                "area": AREA_LABEL[area],
+                "competencia": comp,
+                "competencia_label": COMPETENCIA_LABEL[(area, comp)],
+                "n_habilidades": n_habilidades[comp],
+            }
+            for c in CLUSTERS_ORDER:
+                linha[f"{cluster_label(c)}_pct_acerto"] = round(taxa_comp.loc[c, comp], 2)
+
+            valores = [taxa_comp.loc[c, comp] for c in CLUSTERS_ORDER]
+            linha["global_pct_acerto"] = round(acerto_comp[comp].mean() * 100, 2)
+            linha["gap_pontos_percentuais"] = round(max(valores) - min(valores), 2)
+
+            linhas_area.append(linha)
+            todas_linhas.append(linha)
+
+        tabela_area = pd.DataFrame(linhas_area)
+        save_csv(tabela_area, f"05c_competencias_aluno_a_aluno_{slugify(AREA_LABEL[area])}.csv", index=False)
+
+    tabela_geral = pd.DataFrame(todas_linhas)
+    save_csv(tabela_geral, "05c_competencias_aluno_a_aluno_todas_areas.csv", index=False)
+    return tabela_geral
+
 # ---------------------------------------------------------------------------
 # Executa tudo e salva cada gráfico em graficos/ e cada tabela em csv_exports/
 # ---------------------------------------------------------------------------
-resumo_clusters = plot_tamanho_clusters(df)
-print(resumo_clusters)
-export_tamanho_clusters(df)
+# resumo_clusters = plot_tamanho_clusters(df)
+# print(resumo_clusters)
+# export_tamanho_clusters(df)
 
-plot_notas_por_area(df)
-export_notas_estatisticas(df)
+# plot_notas_por_area(df)
+# export_notas_estatisticas(df)
 
-plot_perfil_socioeconomico(df, kind=DEFAULT_KIND)
-export_perfil_socioeconomico_csv(df)
+# plot_perfil_socioeconomico(df, kind=DEFAULT_KIND)
+# export_perfil_socioeconomico_csv(df)
 
-plot_demograficas(df)
-export_demograficas_csv(df)
+# plot_demograficas(df)
+# export_demograficas_csv(df)
 
-plot_habilidades(df, kind=DEFAULT_KIND)
-tabela_geral_habilidades, _ = export_habilidades_detalhado(df)
-export_media_habilidades_por_area(df)
-export_ranking_disparidade_habilidades(tabela_geral_habilidades, top_n=30)
-export_perfil_assinatura_clusters(tabela_geral_habilidades, top_n=10)
+# plot_habilidades(df, kind=DEFAULT_KIND)
+# tabela_geral_habilidades, _ = export_habilidades_detalhado(df)
+# export_media_habilidades_por_area(df)
+# export_ranking_disparidade_habilidades(tabela_geral_habilidades, top_n=30)
+# export_perfil_assinatura_clusters(tabela_geral_habilidades, top_n=10)
 
-plot_competencias(df, kind=DEFAULT_KIND)
-export_competencias_detalhado(df)
+# plot_competencias(df, kind=DEFAULT_KIND)
+# export_competencias_detalhado(df)
+
+export_competencias_detalhado(df)       # média das habilidades  -> 05b_*.csv
+export_competencias_aluno_a_aluno(df)   # aluno a aluno  
 
 print(f"\nTodos os gráficos foram salvos em: {os.path.abspath(OUTPUT_DIR)}")
 print(f"Todos os CSVs foram salvos em: {os.path.abspath(CSV_DIR)}")

@@ -43,20 +43,31 @@ from sklearn.preprocessing import QuantileTransformer
 # ---------------------------------------------------------------
 # 1. Carregar os dados
 # ---------------------------------------------------------------
-CAMINHO_DADOS = "M_FTM.csv"  # AJUSTAR
+CAMINHO_DADOS = "M_FTM_C_R.csv"  # AJUSTAR
 
-df = pd.read_csv(CAMINHO_DADOS, sep=";", encoding="latin1")
+df = pd.read_csv(CAMINHO_DADOS, sep=",", encoding="latin1", dtype=str)
 
 COLUNAS_SOCIO = [
-    'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA',
-    'TP_NACIONALIDADE', 'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA',
-    'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008',
-    'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016',
-    'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025',
+    'Idade', 'Sexo', 'EstCivil', 'CorRaca',
+    'Nacio', 'Escola', 'UF', 'LingEstr',
+    'EscPai', 'EscMae', 'OcupPai', 'OcupMae', 'QtMorCasa', 'Renda', 'EmpregDomest', 'Banheiros',
+    'Quartos', 'Carros', 'Motos', 'Geladeiras', 'Freezers', 'MaqLavarRoupa', 'MaqSecarRoupa', 'Microondas',
+    'LavaLouca', 'Aspirador', 'TVs', 'DVD', 'TVAssin', 'Celulares', 'TelFixo', 'Computadores', 'Internet',
 ]
+
+# COLUNAS_SOCIO = [
+#     'TP_FAIXA_ETARIA', 'TP_SEXO', 'TP_ESTADO_CIVIL', 'TP_COR_RACA',
+#     'TP_NACIONALIDADE', 'TP_ESCOLA', 'SG_UF_PROVA', 'TP_LINGUA',
+#     'Q001', 'Q002', 'Q003', 'Q004', 'Q005', 'Q006', 'Q007', 'Q008',
+#     'Q009', 'Q010', 'Q011', 'Q012', 'Q013', 'Q014', 'Q015', 'Q016',
+#     'Q017', 'Q018', 'Q019', 'Q020', 'Q021', 'Q022', 'Q023', 'Q024', 'Q025',
+# ]
 
 # AJUSTAR: nomes reais das 4 colunas de nota objetiva + a coluna de redação
 colunas_notas = ["NU_NOTA_CN", "NU_NOTA_CH", "NU_NOTA_LC", "NU_NOTA_MT"]
+
+for coluna in colunas_notas:
+    df[coluna] = pd.to_numeric(df[coluna], errors="coerce")
 
 df = df.dropna(subset=colunas_notas + COLUNAS_SOCIO)
 
